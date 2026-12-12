@@ -6,7 +6,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
-    "start:hosted": "prisma migrate deploy && ts-node --transpile-only prisma/seed.ts && node dist/main",
+    "start:hosted": "PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1 prisma migrate deploy && ts-node --transpile-only prisma/seed.ts && node dist/main",
     "lint": "eslint \"src/**/*.ts\" --fix",
     "db:up": "docker compose up -d",
     "db:migrate": "prisma migrate dev",
