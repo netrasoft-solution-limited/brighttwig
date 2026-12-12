@@ -1,0 +1,126 @@
+// BrightTwig core schema: a parent account with up to a few children.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PARENT
+  TEACHER
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  /// The signed-in adult's name — a parent for PARENT accounts, the teacher for TEACHER accounts.
+  parentName   String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(PARENT)
+  createdAt    DateTime @default(now())
+
+  children   Child[]
+  sessions   Session[]
+  resetCodes PasswordResetCode[]
+  classroom  Classroom?
+}
+
+model Child {
+  id          String  @id @default(uuid()) @db.Uuid
+  parentId    String  @db.Uuid
+  classroomId String? @db.Uuid
+  name        String
+  /// 1 (Tiny Explorers) through 5 (Future Makers).
+  class     Int
+  streak    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  parent      User               @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  classroom   Classroom?         @relation(fields: [classroomId], references: [id], onDelete: SetNull)
+  completions LessonCompletion[]
+
+  @@index([parentId])
+  @@index([classroomId])
+}
+
+model Classroom {
+  id        String   @id @default(uuid()) @db.Uuid
+  teacherId String   @unique @db.Uuid
+  name      String
+  /// 1 (Tiny Explorers) through 5 (Future Makers) — every child in the classroom is this class.
+  classLevel Int
+  /// Short code a parent enters to link their child in.
+  code      String   @unique
+  createdAt DateTime @default(now())
+
+  teacher  User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  children Child[]
+}
+
+model Lesson {
+  id      String @id @default(uuid()) @db.Uuid
+  /// 1 (Tiny Explorers) through 5 (Future Makers).
+  class   Int
+  subject String
+  title   String
+  minutes Int
+  /// Position within its class, for "what's next".
+  order   Int
+  /// The guided task the child works through.
+  prompt  String
+  /// Shown only if they ask for it.
+  hint    String
+
+  completions LessonCompletion[]
+
+  @@unique([class, title])
+  @@index([class, order])
+}
+
+model LessonCompletion {
+  id          String   @id @default(uuid()) @db.Uuid
+  childId     String   @db.Uuid
+  lessonId    String   @db.Uuid
+  mastered    Boolean  @default(false)
+  completedAt DateTime @default(now())
+
+  child  Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, lessonId])
+  @@index([childId])
+}
+
+model Session {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  /// SHA-256 of the token the browser holds; a database leak can't be replayed.
+  tokenHash String    @unique
+  userAgent String?
+  ip        String?
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetCode {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  /// SHA-256 of `userId:email:code`; the code itself is never stored.
+  codeHash  String
+  tries     Int      @default(0)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

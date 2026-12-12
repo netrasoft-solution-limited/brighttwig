@@ -1,0 +1,36 @@
+import React from 'react'
+
+import { Hero } from './components/Hero'
+import { Intro } from './components/Intro'
+import { Classes } from './components/Classes'
+import { Moments } from './components/Moments'
+import { ParentApp } from './components/ParentApp'
+import { Testimonials } from './components/Testimonials'
+import { Pricing } from './components/Pricing'
+
+type Props = Partial<typeof args> & { onStart?: () => void; onLogin?: () => void }
+
+export default function LandingPage(props: Props) {
+  const { billing, showAppSection, onStart, onLogin } = { ...args, ...props }
+  return (
+    <div className="min-h-full overflow-x-hidden bg-cream font-sans text-navy antialiased">
+      <Hero onStart={onStart} onLogin={onLogin} />
+      <Intro />
+      <Classes />
+      <Moments />
+      {showAppSection && <ParentApp />}
+      <Testimonials />
+      <Pricing initialBilling={billing as 'monthly' | 'yearly'} onStart={onStart} />
+    </div>
+  )
+}
+
+export const args = {
+  billing: 'monthly',
+  showAppSection: true,
+}
+
+export const argTypes = {
+  billing: { control: 'radio', options: ['monthly', 'yearly'] },
+  showAppSection: { control: 'boolean' },
+}

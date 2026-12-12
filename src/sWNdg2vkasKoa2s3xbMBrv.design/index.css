@@ -1,0 +1,31 @@
+/* @import url() FONT IMPORTS MUST ALWAYS BE AT THE VERY TOP OF THIS FILE, ABOVE THE TAILWIND IMPORT — DO NOT DELETE THIS COMMENT */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap');
+
+/* CRITICAL: THE FOLLOWING TAILWIND IMPORT MUST NEVER BE DELETED — DO NOT DELETE THIS COMMENT */
+@import 'tailwindcss';
+/* END TAILWIND IMPORTS — ALL OTHER CSS MUST GO BELOW THIS LINE */
+
+@theme {
+  --font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+
+  --color-navy: #1b2a4a;
+  --color-navy-soft: #2a3a5e;
+  --color-cream: #fff7ea;
+  --color-peach: #fdf0dc;
+  --color-sun: #fbc531;
+  --color-sun-soft: #fde9a6;
+  --color-tomato: #f2552c;
+  --color-leaf: #3db36b;
+  --color-sky: #3f9cf5;
+  --color-mint: #e3f4ec;
+  --color-ice: #dceafc;
+  --color-muted: #6b7591;
+  --color-faded: #a9b1c7;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-navy);
+  background: var(--color-cream);
+}
