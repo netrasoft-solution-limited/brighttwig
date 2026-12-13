@@ -1,12 +1,12 @@
 import React from 'react'
-import { Check, Home, School } from 'lucide-react'
+import { Check, Compass, Home, School } from 'lucide-react'
 import { ArrowChip, Scallop, Tag, Underline } from './ui'
 
 export function PathChooser({ onParent, onSchool }: { onParent?: () => void; onSchool?: () => void }) {
   return (
     <section className="relative bg-cream px-5 py-20 text-center sm:px-10 lg:py-24">
       <Scallop color="var(--color-cream)" size={24} />
-      <Tag icon={<span className="text-sm">👋</span>}>Welcome to BrightTwig</Tag>
+      <Tag icon={<Compass className="size-4 text-sun" />}>Welcome to BrightTwig</Tag>
       <h2 className="mx-auto mt-5 max-w-[640px] font-display text-[32px] font-bold leading-[1.15] tracking-tight sm:text-5xl">
         Which brings you <Underline>here</Underline> today?
       </h2>

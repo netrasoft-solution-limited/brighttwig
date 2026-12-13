@@ -36,13 +36,5 @@ function InlinePhoto({ src }: { src: string }) {
 }
 
 function Burst() {
-  return (
-    <svg viewBox="0 0 40 40" aria-hidden className="mx-1 inline-block size-[0.85em] align-[-0.1em]">
-      <path
-        fill="#f2552c"
-        d="M20 1l4.3 5.6 6.9-1.5.6 7 6.4 2.9-3.2 6.3 3.2 6.3-6.4 2.9-.6 7-6.9-1.5L20 41.6l-4.3-5.6-6.9 1.5-.6-7-6.4-2.9 3.2-6.3-3.2-6.3 6.4-2.9.6-7 6.9 1.5z"
-        transform="scale(0.95) translate(1 -0.5)"
-      />
-    </svg>
-  )
+  return <span aria-hidden className="mx-1.5 inline-block size-[0.3em] rounded-full bg-tomato align-middle" />
 }

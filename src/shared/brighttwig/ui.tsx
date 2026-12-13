@@ -9,22 +9,9 @@ export const IMG = {
   focus: 'https://wakatrade.publit.io/file/brighttwig-focus.jpg',
 }
 
-/** Row of round bumps that sits on the top edge of a section, in that section's colour. */
-export function Scallop({ color, size = 22 }: { color: string; size?: number }) {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-x-0 z-10"
-      style={{
-        top: -size / 2 + 1,
-        height: size / 2,
-        backgroundImage: `radial-gradient(circle at 50% 100%, ${color} ${size / 2}px, transparent ${size / 2 + 0.5}px)`,
-        backgroundSize: `${size}px ${size / 2}px`,
-        backgroundRepeat: 'repeat-x',
-        backgroundPosition: 'center bottom',
-      }}
-    />
-  )
+/** No-op: the landing page's section seams are now plain colour blocks, not scalloped bumps. */
+export function Scallop(_props: { color: string; size?: number }) {
+  return null
 }
 
 /** Small tag that names a section. */
@@ -37,14 +24,11 @@ export function Tag({ icon, children, className = '' }: { icon: React.ReactNode;
   )
 }
 
-/** Hand-drawn style underline under a word. */
-export function Underline({ children, color = 'var(--color-sun)' }: { children: React.ReactNode; color?: string }) {
+/** Flat colour highlight under a word, in place of a hand-drawn underline. */
+export function Underline({ children, color = 'var(--color-sun-soft)' }: { children: React.ReactNode; color?: string }) {
   return (
-    <span className="relative inline-block whitespace-nowrap">
-      <span className="relative z-10">{children}</span>
-      <svg aria-hidden viewBox="0 0 200 14" preserveAspectRatio="none" className="absolute -bottom-1 left-0 z-0 h-[0.28em] w-full">
-        <path d="M3 9 C 50 3, 120 3, 197 7" stroke={color} strokeWidth="9" strokeLinecap="round" fill="none" />
-      </svg>
+    <span className="relative inline-block whitespace-nowrap px-1" style={{ background: color, borderRadius: 6 }}>
+      {children}
     </span>
   )
 }
