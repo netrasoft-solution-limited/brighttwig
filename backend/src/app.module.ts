@@ -14,6 +14,7 @@ import { OpsModule } from './ops/ops.controller'
 import { PaymentsModule } from './payments/payments.controller'
 import { PrismaModule } from './prisma/prisma.service'
 import { SchoolsModule } from './schools/schools.controller'
+import { StaffModule } from './staff/staff.controller'
 import { StorageModule } from './storage/storage.controller'
 import { TimetableModule } from './timetable/timetable.controller'
 
@@ -34,6 +35,7 @@ import { TimetableModule } from './timetable/timetable.controller'
     GradingModule,
     TimetableModule,
     FinanceModule,
+    StaffModule,
   ],
   controllers: [HealthController],
 })

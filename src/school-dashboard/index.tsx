@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Calendar, Check, Copy, Download, FileText, LogOut, Loader2, Plus, School as SchoolIcon } from 'lucide-react'
+import { Calendar, Check, Copy, Download, FileText, LogOut, Loader2, Plus, School as SchoolIcon, UserRound } from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import {
@@ -19,6 +19,15 @@ import {
 } from '../lib/schools'
 import { minutesToClock, DAY_NAMES, type TimetableSlot } from '../lib/timetable'
 import { checkoutInvoice, getInvoices, invoiceReceiptUrl, subscriptionReceiptUrl, type Invoice } from '../lib/finance'
+import {
+  approveLeave,
+  declineLeave,
+  getSchoolLeave,
+  getSchoolStaff,
+  setStaffTitle,
+  type SchoolLeaveRequest,
+  type StaffMember,
+} from '../lib/staff'
 import { ApiError } from '../lib/api'
 
 type Props = {
@@ -39,16 +48,20 @@ export default function SchoolDashboard({ schoolName, onLogout }: Props) {
   const [overview, setOverview] = useState<SchoolOverview | null>(null)
   const [billing, setBilling] = useState<BillingStatus | null>(null)
   const [invoices, setInvoices] = useState<Invoice[] | null>(null)
+  const [staff, setStaff] = useState<StaffMember[] | null>(null)
+  const [leave, setLeave] = useState<SchoolLeaveRequest[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [checkoutBusy, setCheckoutBusy] = useState(false)
   const [newClassroomOpen, setNewClassroomOpen] = useState(false)
 
   const load = () => {
-    Promise.all([getSchoolOverview(), getBillingStatus(), getInvoices()])
-      .then(([o, b, i]) => {
+    Promise.all([getSchoolOverview(), getBillingStatus(), getInvoices(), getSchoolStaff(), getSchoolLeave()])
+      .then(([o, b, i, s, l]) => {
         setOverview(o)
         setBilling(b)
         setInvoices(i)
+        setStaff(s)
+        setLeave(l)
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load your school.'))
   }
@@ -165,6 +178,10 @@ export default function SchoolDashboard({ schoolName, onLogout }: Props) {
             </section>
 
             {invoices && invoices.length > 0 && <InvoicesSection invoices={invoices} />}
+
+            {staff && staff.length > 0 && <StaffSection staff={staff} onChanged={load} />}
+
+            {leave && leave.length > 0 && <LeaveSection requests={leave} onChanged={load} />}
 
             <section className="mt-5 rounded-[26px] bg-white p-6">
               <div className="flex items-center justify-between">
@@ -327,6 +344,147 @@ function InvoicesSection({ invoices }: { invoices: Invoice[] }) {
                   </a>
                 )}
               </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function StaffSection({ staff, onChanged }: { staff: StaffMember[]; onChanged: () => void }) {
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [titleInput, setTitleInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const startEdit = (member: StaffMember) => {
+    setEditingId(member.id)
+    setTitleInput(member.title ?? '')
+  }
+
+  const save = async (teacherId: string) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await setStaffTitle(teacherId, titleInput.trim())
+      setEditingId(null)
+      onChanged()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t save that.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="mt-5 rounded-[26px] bg-white p-6">
+      <h2 className="font-display text-xl font-bold">Staff</h2>
+      {error && <p className="mt-2 text-[12px] font-bold text-tomato">{error}</p>}
+      <ul className="mt-4 space-y-3">
+        {staff.map((member) => (
+          <li key={member.id} className="rounded-2xl bg-cream p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white"><UserRound className="size-4" /></span>
+                <div>
+                  <p className="text-[14px] font-extrabold">{member.name}</p>
+                  <p className="text-[12px] font-bold text-muted">
+                    {member.title ?? 'No title set'} · {member.classroomName}
+                    {member.phone && ` · ${member.phone}`}
+                  </p>
+                </div>
+              </div>
+              {editingId === member.id ? (
+                <div className="flex items-center gap-2">
+                  <input
+                    value={titleInput}
+                    onChange={(e) => setTitleInput(e.target.value)}
+                    placeholder="e.g. Lead Robotics Instructor"
+                    className="rounded-2xl border-2 border-transparent bg-white px-3 py-1.5 text-[12px] font-semibold text-navy outline-none placeholder:text-faded focus:border-navy"
+                  />
+                  <button
+                    onClick={() => save(member.id)}
+                    disabled={busy}
+                    className="whitespace-nowrap rounded-full bg-navy px-3 py-1.5 text-[12px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+                  >
+                    {busy ? <Loader2 className="size-3.5 animate-spin" /> : 'Save'}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => startEdit(member)}
+                  className="whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-[12px] font-extrabold transition-colors duration-150 hover:bg-sun-soft"
+                >
+                  Set title
+                </button>
+              )}
+            </div>
+            {member.bio && <p className="mt-2 text-[12px] font-semibold text-muted">{member.bio}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+const LEAVE_STATUS_COLOR: Record<string, string> = {
+  PENDING: 'bg-sun/20 text-[#92650a]',
+  APPROVED: 'bg-leaf/10 text-leaf',
+  DECLINED: 'bg-tomato/10 text-tomato',
+}
+
+function LeaveSection({ requests, onChanged }: { requests: SchoolLeaveRequest[]; onChanged: () => void }) {
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const decide = async (id: string, approve: boolean) => {
+    setBusyId(id)
+    setError(null)
+    try {
+      await (approve ? approveLeave(id) : declineLeave(id))
+      onChanged()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t save that.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <section className="mt-5 rounded-[26px] bg-white p-6">
+      <h2 className="font-display text-xl font-bold">Leave requests</h2>
+      {error && <p className="mt-2 text-[12px] font-bold text-tomato">{error}</p>}
+      <ul className="mt-4 space-y-3">
+        {requests.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream p-4">
+            <div>
+              <p className="text-[14px] font-extrabold">{r.teacherName}</p>
+              <p className="text-[12px] font-bold text-muted">
+                {new Date(r.startDate).toLocaleDateString()} – {new Date(r.endDate).toLocaleDateString()}
+                {r.reason && ` · ${r.reason}`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${LEAVE_STATUS_COLOR[r.status]}`}>{r.status}</span>
+              {r.status === 'PENDING' && (
+                <>
+                  <button
+                    onClick={() => decide(r.id, true)}
+                    disabled={busyId === r.id}
+                    className="whitespace-nowrap rounded-full bg-leaf px-3 py-1.5 text-[12px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    onClick={() => decide(r.id, false)}
+                    disabled={busyId === r.id}
+                    className="whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-[12px] font-extrabold transition-colors duration-150 hover:bg-tomato/10 hover:text-tomato disabled:opacity-60"
+                  >
+                    Decline
+                  </button>
+                </>
+              )}
             </div>
           </li>
         ))}
