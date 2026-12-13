@@ -50,13 +50,14 @@ export class LessonsService {
     const child = await this.children.assertOwned(userId, childId)
     const weekStart = utcMidnight(6)
 
-    const [weekCompletions, allCompletions] = await Promise.all([
+    const [weekCompletions, allCompletions, attendanceThisWeek] = await Promise.all([
       this.prisma.lessonCompletion.findMany({
         where: { childId: child.id, completedAt: { gte: weekStart } },
         include: { lesson: true },
         orderBy: { completedAt: 'desc' },
       }),
       this.prisma.lessonCompletion.findMany({ where: { childId: child.id }, select: { lessonId: true } }),
+      this.prisma.attendanceRecord.findMany({ where: { childId: child.id, date: { gte: weekStart } }, select: { status: true } }),
     ])
 
     const totalMinutes = weekCompletions.reduce((sum, c) => sum + c.lesson.minutes, 0)
@@ -87,6 +88,11 @@ export class LessonsService {
         completedAt: c.completedAt.toISOString(),
       })),
       toReview,
+      attendance: {
+        present: attendanceThisWeek.filter((r) => r.status === 'PRESENT').length,
+        absent: attendanceThisWeek.filter((r) => r.status === 'ABSENT').length,
+        late: attendanceThisWeek.filter((r) => r.status === 'LATE').length,
+      },
     }
   }
 

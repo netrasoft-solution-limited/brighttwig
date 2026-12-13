@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { BookOpen, Check, Flame, Loader2 } from 'lucide-react'
+import { BookOpen, Check, Clock, Flame, Loader2, X } from 'lucide-react'
 
 import { Sidebar } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/components/Sidebar'
 import { CLASS_INFO } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/index'
@@ -111,6 +111,23 @@ export default function WeeklyReport({
                 <p className="mt-2 font-display text-3xl font-bold">{report.completed.length}</p>
               </section>
             </div>
+
+            {report.attendance.present + report.attendance.absent + report.attendance.late > 0 && (
+              <section className="mt-5 rounded-[26px] bg-white p-6">
+                <h2 className="font-display text-xl font-bold">Attendance this week</h2>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-leaf/10 px-3.5 py-2 text-[13px] font-extrabold text-leaf">
+                    <Check className="size-4" strokeWidth={3} /> {report.attendance.present} present
+                  </span>
+                  <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-sun/20 px-3.5 py-2 text-[13px] font-extrabold text-[#92650a]">
+                    <Clock className="size-4" /> {report.attendance.late} late
+                  </span>
+                  <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-tomato/10 px-3.5 py-2 text-[13px] font-extrabold text-tomato">
+                    <X className="size-4" strokeWidth={3} /> {report.attendance.absent} absent
+                  </span>
+                </div>
+              </section>
+            )}
 
             <section className="mt-5 rounded-[26px] bg-white p-6">
               <h2 className="font-display text-xl font-bold">What {childName} learned this week</h2>

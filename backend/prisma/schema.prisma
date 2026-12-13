@@ -9,6 +9,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
 enum Role {
   PARENT
   TEACHER
@@ -85,6 +91,7 @@ model Child {
   school      School?            @relation(fields: [schoolId], references: [id], onDelete: SetNull)
   completions LessonCompletion[]
   messages    Message[]
+  attendance  AttendanceRecord[]
 
   @@index([parentId])
   @@index([classroomId])
@@ -108,12 +115,29 @@ model Classroom {
   coverPhotoProvider   String?
   coverPhotoProviderId String?
 
-  teacher  User?   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  school   School? @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  children Child[]
-  invites  TeacherInvite[]
+  teacher    User?              @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  school     School?            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  children   Child[]
+  invites    TeacherInvite[]
+  attendance AttendanceRecord[]
 
   @@index([schoolId])
+}
+
+model AttendanceRecord {
+  id          String           @id @default(uuid()) @db.Uuid
+  childId     String           @db.Uuid
+  classroomId String           @db.Uuid
+  /// Midnight UTC of the calendar day this record is for.
+  date        DateTime
+  status      AttendanceStatus
+  markedAt    DateTime         @default(now())
+
+  child     Child     @relation(fields: [childId], references: [id], onDelete: Cascade)
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, date])
+  @@index([classroomId, date])
 }
 
 model School {

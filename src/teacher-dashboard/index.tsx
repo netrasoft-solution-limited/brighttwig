@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Camera, Check, Copy, Flame, LogOut, MessageCircle, TriangleAlert } from 'lucide-react'
+import { Camera, Check, ClipboardList, Copy, Flame, LogOut, MessageCircle, TriangleAlert } from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import { getRoster, type Roster } from '../lib/classroom'
@@ -10,9 +10,10 @@ type Props = {
   teacherName: string
   onLogout?: () => void
   onMessageChild?: (childId: string, childName: string) => void
+  onTakeAttendance?: () => void
 }
 
-export default function TeacherDashboard({ teacherName, onLogout, onMessageChild }: Props) {
+export default function TeacherDashboard({ teacherName, onLogout, onMessageChild, onTakeAttendance }: Props) {
   const [roster, setRoster] = useState<Roster | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -86,13 +87,21 @@ export default function TeacherDashboard({ teacherName, onLogout, onMessageChild
                 <p className="text-[13px] font-bold text-white/70">Class {roster.classLevel}</p>
                 <h2 className="mt-1 font-display text-2xl font-bold">{roster.name}</h2>
                 <p className="mt-2 text-[14px] font-semibold text-white/80">Share this code with parents so they can link their child.</p>
-                <button
-                  onClick={() => coverInput.current?.click()}
-                  disabled={coverBusy}
-                  className="mt-4 flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 py-2 text-[12px] font-extrabold backdrop-blur-sm transition-colors duration-150 hover:bg-white/25 disabled:opacity-60"
-                >
-                  <Camera className="size-3.5" /> {coverBusy ? 'Uploading…' : cover ? 'Change photo' : 'Add a classroom photo'}
-                </button>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    onClick={() => coverInput.current?.click()}
+                    disabled={coverBusy}
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 py-2 text-[12px] font-extrabold backdrop-blur-sm transition-colors duration-150 hover:bg-white/25 disabled:opacity-60"
+                  >
+                    <Camera className="size-3.5" /> {coverBusy ? 'Uploading…' : cover ? 'Change photo' : 'Add a classroom photo'}
+                  </button>
+                  <button
+                    onClick={onTakeAttendance}
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 py-2 text-[12px] font-extrabold backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
+                  >
+                    <ClipboardList className="size-3.5" /> Take attendance
+                  </button>
+                </div>
                 <input ref={coverInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={pickCover} className="hidden" />
               </div>
               <button

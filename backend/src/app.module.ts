@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
+import { AttendanceModule } from './attendance/attendance.controller'
 import { AuthModule } from './auth/auth.module'
 import { ChildrenModule } from './children/children.controller'
 import { ClassroomModule } from './classroom/classroom.controller'
@@ -26,6 +27,7 @@ import { StorageModule } from './storage/storage.controller'
     SchoolsModule,
     PaymentsModule,
     OpsModule,
+    AttendanceModule,
   ],
   controllers: [HealthController],
 })

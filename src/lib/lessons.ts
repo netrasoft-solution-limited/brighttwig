@@ -18,6 +18,7 @@ export type WeeklyReport = {
   totalMinutes: number
   completed: { id: string; title: string; subject: string; minutes: number; mastered: boolean; completedAt: string }[]
   toReview: { id: string; title: string; subject: string }[]
+  attendance: { present: number; absent: number; late: number }
 }
 
 export function getLessons(childId: string): Promise<Lesson[]> {

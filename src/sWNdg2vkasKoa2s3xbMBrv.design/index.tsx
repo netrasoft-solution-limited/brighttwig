@@ -14,6 +14,7 @@ import TeacherMessages from '../teacher-messages'
 import SchoolSignUp, { type SchoolSignUpValues } from '../school-signup'
 import SchoolDashboard from '../school-dashboard'
 import TeacherInviteAccept, { type AcceptInviteValues } from '../teacher-invite-accept'
+import TeacherAttendance from '../teacher-attendance'
 import {
   acceptTeacherInvite,
   loadAccount,
@@ -40,6 +41,7 @@ const TEACHER_MESSAGES = 'teacher-messages'
 const SCHOOL_SIGN_UP = 'school-signup'
 const SCHOOL_DASHBOARD = 'school-dashboard'
 const TEACHER_INVITE_ACCEPT = 'teacher-invite-accept'
+const TEACHER_ATTENDANCE = 'teacher-attendance'
 
 /** A teacher-invite email link lands here with `?inviteToken=...`, ahead of any other screen. */
 const inviteTokenFromUrl = () => new URLSearchParams(window.location.search).get('inviteToken')
@@ -246,11 +248,15 @@ export default function Prototype({ start }: Props) {
           setMessageChild({ id, name })
           go(TEACHER_MESSAGES)
         }}
+        onTakeAttendance={() => go(TEACHER_ATTENDANCE)}
       />
     )
   }
   if (screen === TEACHER_MESSAGES && account?.role === 'teacher' && messageChild) {
     return <TeacherMessages childId={messageChild.id} childName={messageChild.name} onBack={() => go(TEACHER_DASHBOARD)} />
+  }
+  if (screen === TEACHER_ATTENDANCE && account?.role === 'teacher') {
+    return <TeacherAttendance onBack={() => go(TEACHER_DASHBOARD)} />
   }
   if (screen === SCHOOL_DASHBOARD && account?.role === 'school_admin') {
     return <SchoolDashboard schoolName={account.school?.name ?? account.name} onLogout={handleLogout} />
