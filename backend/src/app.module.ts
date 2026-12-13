@@ -6,6 +6,7 @@ import { validateEnv } from './config/env'
 import { HealthController } from './health/health.controller'
 import { LessonsModule } from './lessons/lessons.controller'
 import { PrismaModule } from './prisma/prisma.service'
+import { StorageModule } from './storage/storage.controller'
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { PrismaModule } from './prisma/prisma.service'
     AuthModule,
     LessonsModule,
     ClassroomModule,
+    StorageModule,
   ],
   controllers: [HealthController],
 })

@@ -62,6 +62,7 @@ export class ClassroomService {
     const roster = children.map((c) => ({
       id: c.id,
       name: c.name,
+      avatarUrl: c.avatarUrl,
       streak: c.streak,
       lessonsMastered: c.completions.filter((x) => x.mastered).length,
       lessonsTotal,
@@ -69,6 +70,12 @@ export class ClassroomService {
       needsSupport: !c.completions.some((x) => x.completedAt >= weekStart),
     }))
 
-    return { name: classroom.name, classLevel: classroom.classLevel, code: classroom.code, roster }
+    return {
+      name: classroom.name,
+      classLevel: classroom.classLevel,
+      code: classroom.code,
+      coverPhotoUrl: classroom.coverPhotoUrl,
+      roster,
+    }
   }
 }

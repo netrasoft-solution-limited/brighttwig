@@ -13,11 +13,12 @@ type Tab = 'home' | 'classes' | 'reports'
 type Props = {
   childName: string
   childClass: number
+  childAvatarUrl?: string | null
   onNavigate?: (tab: Tab) => void
   onLogout?: () => void
 }
 
-export default function Classes({ childName, childClass, onNavigate, onLogout }: Props) {
+export default function Classes({ childName, childClass, childAvatarUrl, onNavigate, onLogout }: Props) {
   const cls = CLASS_INFO[childClass - 1] ?? CLASS_INFO[2]
   const [lessons, setLessons] = useState<Lesson[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -66,7 +67,7 @@ export default function Classes({ childName, childClass, onNavigate, onLogout }:
 
   return (
     <div className="flex min-h-full bg-cream font-sans text-navy antialiased lg:h-screen">
-      <Sidebar childName={childName} cls={cls} active="classes" onNavigate={onNavigate} onLogout={onLogout} />
+      <Sidebar childName={childName} cls={cls} avatarUrl={childAvatarUrl} active="classes" onNavigate={onNavigate} onLogout={onLogout} />
 
       <main className="min-w-0 flex-1 px-5 pb-28 pt-6 sm:px-8 lg:overflow-y-auto lg:px-10 lg:pb-12 lg:pt-8">
         <header>

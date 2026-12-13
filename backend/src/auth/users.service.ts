@@ -14,7 +14,9 @@ export class UsersService {
         role: 'teacher' as const,
         name: user.parentName,
         email: user.email,
-        classroom: classroom ? { name: classroom.name, classLevel: classroom.classLevel, code: classroom.code } : null,
+        classroom: classroom
+          ? { name: classroom.name, classLevel: classroom.classLevel, code: classroom.code, coverPhotoUrl: classroom.coverPhotoUrl }
+          : null,
       }
     }
 
@@ -27,7 +29,7 @@ export class UsersService {
       parentName: user.parentName,
       email: user.email,
       child: child
-        ? { name: child.name, class: child.class, streak: child.streak }
+        ? { name: child.name, class: child.class, streak: child.streak, avatarUrl: child.avatarUrl }
         : null,
     }
   }

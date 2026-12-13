@@ -1,21 +1,42 @@
-import React from 'react'
-import { BarChart3, BookOpen, Home, LogOut, MessageCircle, Settings } from 'lucide-react'
+import React, { useRef, useState } from 'react'
+import { BarChart3, BookOpen, Camera, Home, Loader2, LogOut, MessageCircle, Settings } from 'lucide-react'
 import { Logo } from '../../shared/brighttwig/ui'
+import { uploadChildAvatar } from '../../lib/upload'
 import type { ClassInfo } from '../index'
 
 export function Sidebar({
   childName,
   cls,
+  avatarUrl,
   active = 'home',
   onNavigate,
   onLogout,
 }: {
   childName: string
   cls: ClassInfo
+  avatarUrl?: string | null
   active?: 'home' | 'classes' | 'reports'
   onNavigate?: (tab: 'home' | 'classes' | 'reports') => void
   onLogout?: () => void
 }) {
+  const [photo, setPhoto] = useState(avatarUrl ?? null)
+  const [uploading, setUploading] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setUploading(true)
+    try {
+      const { url } = await uploadChildAvatar(file)
+      setPhoto(url)
+    } catch {
+      // The avatar is a nice-to-have; a failed upload just leaves the old photo in place.
+    } finally {
+      setUploading(false)
+    }
+  }
   return (
     <>
       {/* Desktop rail */}
@@ -48,7 +69,23 @@ export function Sidebar({
           <div className="rounded-[20px] bg-cream p-3">
             <p className="px-1 text-[11px] font-extrabold text-muted">Learner</p>
             <div className="mt-2 flex items-center gap-3">
-              <span className={`grid size-10 place-items-center rounded-2xl font-display text-lg font-bold ${cls.bg} ${cls.text}`}>{cls.n}</span>
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                disabled={uploading}
+                aria-label="Change photo"
+                className="group relative size-10 shrink-0 overflow-hidden rounded-2xl"
+              >
+                {photo ? (
+                  <img src={photo} alt="" className="size-full object-cover" />
+                ) : (
+                  <span className={`grid size-full place-items-center font-display text-lg font-bold ${cls.bg} ${cls.text}`}>{cls.n}</span>
+                )}
+                <span className="absolute inset-0 grid place-items-center bg-navy/0 opacity-0 transition-opacity duration-150 group-hover:bg-navy/50 group-hover:opacity-100">
+                  {uploading ? <Loader2 className="size-4 animate-spin text-white" /> : <Camera className="size-4 text-white" />}
+                </span>
+              </button>
+              <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="hidden" />
               <div className="min-w-0">
                 <p className="truncate text-[14px] font-extrabold">{childName}</p>
                 <p className="truncate text-[12px] font-bold text-muted">{cls.name}</p>

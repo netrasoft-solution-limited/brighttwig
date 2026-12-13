@@ -14,6 +14,12 @@ export type Env = {
   EMAIL_MODE: 'simulated' | 'resend'
   RESEND_API_KEY: string
   EMAIL_FROM: string
+  /** Photo storage. With both set, uploads go to Publitio; otherwise to UPLOAD_DIR (development only). */
+  PUBLITIO_API_KEY: string
+  PUBLITIO_API_SECRET: string
+  /** Optional Publitio folder id to keep BrightTwig's files together. */
+  PUBLITIO_FOLDER_ID: string
+  UPLOAD_DIR: string
 }
 
 function required(name: string, value: string | undefined): string {
@@ -36,5 +42,9 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     EMAIL_MODE: (raw.EMAIL_MODE as Env['EMAIL_MODE']) ?? 'simulated',
     RESEND_API_KEY: (raw.RESEND_API_KEY as string) ?? '',
     EMAIL_FROM: (raw.EMAIL_FROM as string) ?? 'BrightTwig <no-reply@brighttwig.netrasoft.co>',
+    PUBLITIO_API_KEY: (raw.PUBLITIO_API_KEY as string) ?? '',
+    PUBLITIO_API_SECRET: (raw.PUBLITIO_API_SECRET as string) ?? '',
+    PUBLITIO_FOLDER_ID: (raw.PUBLITIO_FOLDER_ID as string) ?? '',
+    UPLOAD_DIR: (raw.UPLOAD_DIR as string) ?? 'uploads',
   }
 }

@@ -154,6 +154,7 @@ export default function Prototype({ start }: Props) {
         childName={account.child?.name}
         childClass={account.child?.class}
         streak={account.child?.streak}
+        childAvatarUrl={account.child?.avatarUrl}
         onLogout={handleLogout}
         onNavigate={goTab}
       />
@@ -164,6 +165,7 @@ export default function Prototype({ start }: Props) {
       <Classes
         childName={account.child.name}
         childClass={account.child.class}
+        childAvatarUrl={account.child.avatarUrl}
         onNavigate={goTab}
         onLogout={handleLogout}
       />
@@ -174,6 +176,7 @@ export default function Prototype({ start }: Props) {
       <WeeklyReport
         childName={account.child.name}
         childClass={account.child.class}
+        childAvatarUrl={account.child.avatarUrl}
         onNavigate={goTab}
         onLogout={handleLogout}
       />

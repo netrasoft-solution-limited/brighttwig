@@ -39,6 +39,10 @@ model Child {
   streak    Int      @default(0)
   createdAt DateTime @default(now())
 
+  avatarUrl        String?
+  avatarProvider   String?
+  avatarProviderId String?
+
   parent      User               @relation(fields: [parentId], references: [id], onDelete: Cascade)
   classroom   Classroom?         @relation(fields: [classroomId], references: [id], onDelete: SetNull)
   completions LessonCompletion[]
@@ -56,6 +60,10 @@ model Classroom {
   /// Short code a parent enters to link their child in.
   code      String   @unique
   createdAt DateTime @default(now())
+
+  coverPhotoUrl        String?
+  coverPhotoProvider   String?
+  coverPhotoProviderId String?
 
   teacher  User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   children Child[]

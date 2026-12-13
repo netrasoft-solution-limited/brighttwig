@@ -4,14 +4,14 @@ export type ParentAccount = {
   role: 'parent'
   parentName: string
   email: string
-  child: { name: string; class: number; streak: number } | null
+  child: { name: string; class: number; streak: number; avatarUrl: string | null } | null
 }
 
 export type TeacherAccount = {
   role: 'teacher'
   name: string
   email: string
-  classroom: { name: string; classLevel: number; code: string } | null
+  classroom: { name: string; classLevel: number; code: string; coverPhotoUrl: string | null } | null
 }
 
 export type Account = ParentAccount | TeacherAccount

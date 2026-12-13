@@ -7,16 +7,16 @@ import { TodayList } from './components/TodayList'
 
 type Tab = 'home' | 'classes' | 'reports'
 
-type Props = Partial<typeof args> & { onLogout?: () => void; onNavigate?: (tab: Tab) => void }
+type Props = Partial<typeof args> & { onLogout?: () => void; onNavigate?: (tab: Tab) => void; childAvatarUrl?: string | null }
 
 export default function Dashboard(props: Props) {
-  const { state, parentName, childName, childClass, streak, onLogout, onNavigate } = { ...args, ...props }
+  const { state, parentName, childName, childClass, streak, onLogout, onNavigate, childAvatarUrl } = { ...args, ...props }
   const cls = CLASS_INFO[(childClass as number) - 1] ?? CLASS_INFO[2]
   const fresh = state === 'new account'
 
   return (
     <div className="flex min-h-full bg-cream font-sans text-navy antialiased lg:h-screen">
-      <Sidebar childName={childName} cls={cls} active="home" onNavigate={onNavigate} onLogout={onLogout} />
+      <Sidebar childName={childName} cls={cls} avatarUrl={childAvatarUrl} active="home" onNavigate={onNavigate} onLogout={onLogout} />
 
       <main className="min-w-0 flex-1 px-5 pb-28 pt-6 sm:px-8 lg:overflow-y-auto lg:px-10 lg:pb-12 lg:pt-8">
         <header className="flex flex-wrap items-center justify-between gap-4">

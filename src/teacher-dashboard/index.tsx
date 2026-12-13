@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react'
-import { Check, Copy, Flame, LogOut, TriangleAlert } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { Camera, Check, Copy, Flame, LogOut, TriangleAlert } from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import { getRoster, type Roster } from '../lib/classroom'
+import { uploadClassroomCover } from '../lib/upload'
 import { ApiError } from '../lib/api'
 
 type Props = {
@@ -14,12 +15,33 @@ export default function TeacherDashboard({ teacherName, onLogout }: Props) {
   const [roster, setRoster] = useState<Roster | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [cover, setCover] = useState<string | null>(null)
+  const [coverBusy, setCoverBusy] = useState(false)
+  const coverInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     getRoster()
-      .then(setRoster)
+      .then((r) => {
+        setRoster(r)
+        setCover(r.coverPhotoUrl)
+      })
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load your classroom.'))
   }, [])
+
+  const pickCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setCoverBusy(true)
+    try {
+      const { url } = await uploadClassroomCover(file)
+      setCover(url)
+    } catch {
+      // The cover photo is a nice-to-have; a failed upload just leaves the old one in place.
+    } finally {
+      setCoverBusy(false)
+    }
+  }
 
   const copyCode = async () => {
     if (!roster) return
@@ -52,15 +74,29 @@ export default function TeacherDashboard({ teacherName, onLogout }: Props) {
 
         {roster && (
           <>
-            <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[26px] bg-navy p-6 text-white sm:p-8">
-              <div>
+            <section className="relative mt-6 flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-[26px] bg-navy p-6 text-white sm:p-8">
+              {cover && (
+                <>
+                  <img src={cover} alt="" className="absolute inset-0 size-full object-cover" />
+                  <div className="absolute inset-0 bg-navy/70" />
+                </>
+              )}
+              <div className="relative">
                 <p className="text-[13px] font-bold text-white/70">Class {roster.classLevel}</p>
                 <h2 className="mt-1 font-display text-2xl font-bold">{roster.name}</h2>
                 <p className="mt-2 text-[14px] font-semibold text-white/80">Share this code with parents so they can link their child.</p>
+                <button
+                  onClick={() => coverInput.current?.click()}
+                  disabled={coverBusy}
+                  className="mt-4 flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 py-2 text-[12px] font-extrabold backdrop-blur-sm transition-colors duration-150 hover:bg-white/25 disabled:opacity-60"
+                >
+                  <Camera className="size-3.5" /> {coverBusy ? 'Uploading…' : cover ? 'Change photo' : 'Add a classroom photo'}
+                </button>
+                <input ref={coverInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={pickCover} className="hidden" />
               </div>
               <button
                 onClick={copyCode}
-                className="flex items-center gap-3 whitespace-nowrap rounded-full bg-sun py-2.5 pl-6 pr-2.5 text-[16px] font-extrabold tracking-[0.1em] text-navy transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]"
+                className="relative flex items-center gap-3 whitespace-nowrap rounded-full bg-sun py-2.5 pl-6 pr-2.5 text-[16px] font-extrabold tracking-[0.1em] text-navy transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]"
               >
                 {roster.code}
                 <span className="grid size-7 place-items-center rounded-full bg-navy text-white">
@@ -90,11 +126,16 @@ export default function TeacherDashboard({ teacherName, onLogout }: Props) {
                 <ul className="mt-4 divide-y divide-cream">
                   {roster.roster.map((c) => (
                     <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-                      <div>
-                        <p className="text-[14px] font-extrabold">{c.name}</p>
-                        <p className="flex items-center gap-1.5 text-[12px] font-bold text-muted">
-                          <Flame className="size-3.5 text-tomato" /> {c.streak}-day streak · {c.lessonsMastered} of {c.lessonsTotal} mastered
-                        </p>
+                      <div className="flex items-center gap-3">
+                        <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-cream text-[13px] font-extrabold text-muted">
+                          {c.avatarUrl ? <img src={c.avatarUrl} alt="" className="size-full object-cover" /> : c.name.slice(0, 1).toUpperCase()}
+                        </span>
+                        <div>
+                          <p className="text-[14px] font-extrabold">{c.name}</p>
+                          <p className="flex items-center gap-1.5 text-[12px] font-bold text-muted">
+                            <Flame className="size-3.5 text-tomato" /> {c.streak}-day streak · {c.lessonsMastered} of {c.lessonsTotal} mastered
+                          </p>
+                        </div>
                       </div>
                       {c.needsSupport ? (
                         <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-tomato/10 px-3 py-1.5 text-[12px] font-extrabold text-tomato">

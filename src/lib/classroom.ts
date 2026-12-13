@@ -3,6 +3,7 @@ import { api } from './api'
 export type RosterChild = {
   id: string
   name: string
+  avatarUrl: string | null
   streak: number
   lessonsMastered: number
   lessonsTotal: number
@@ -13,6 +14,7 @@ export type Roster = {
   name: string
   classLevel: number
   code: string
+  coverPhotoUrl: string | null
   roster: RosterChild[]
 }
 
