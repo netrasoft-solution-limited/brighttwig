@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Camera, Check, ClipboardList, Copy, Flame, LogOut, MessageCircle, TriangleAlert } from 'lucide-react'
+import { Camera, Check, ClipboardCheck, ClipboardList, Copy, Flame, LogOut, MessageCircle, TriangleAlert } from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import { getRoster, type Roster } from '../lib/classroom'
@@ -11,9 +11,10 @@ type Props = {
   onLogout?: () => void
   onMessageChild?: (childId: string, childName: string) => void
   onTakeAttendance?: () => void
+  onGrading?: () => void
 }
 
-export default function TeacherDashboard({ teacherName, onLogout, onMessageChild, onTakeAttendance }: Props) {
+export default function TeacherDashboard({ teacherName, onLogout, onMessageChild, onTakeAttendance, onGrading }: Props) {
   const [roster, setRoster] = useState<Roster | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -100,6 +101,12 @@ export default function TeacherDashboard({ teacherName, onLogout, onMessageChild
                     className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 py-2 text-[12px] font-extrabold backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
                   >
                     <ClipboardList className="size-3.5" /> Take attendance
+                  </button>
+                  <button
+                    onClick={onGrading}
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 py-2 text-[12px] font-extrabold backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
+                  >
+                    <ClipboardCheck className="size-3.5" /> Grading
                   </button>
                 </div>
                 <input ref={coverInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={pickCover} className="hidden" />

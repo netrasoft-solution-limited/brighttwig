@@ -19,6 +19,7 @@ type Props = {
   onAddChild?: () => void
   onAvatarUploaded?: (childId: string, url: string) => void
   onLogout?: () => void
+  onViewReportCard?: () => void
 }
 
 export default function WeeklyReport({
@@ -31,6 +32,7 @@ export default function WeeklyReport({
   onAddChild,
   onAvatarUploaded,
   onLogout,
+  onViewReportCard,
 }: Props) {
   const cls = CLASS_INFO[childClass - 1] ?? CLASS_INFO[2]
   const [report, setReport] = useState<Report | null>(null)
@@ -73,12 +75,20 @@ export default function WeeklyReport({
       />
 
       <main className="min-w-0 flex-1 px-5 pb-28 pt-6 sm:px-8 lg:overflow-y-auto lg:px-10 lg:pb-12 lg:pt-8">
-        <header>
-          <button onClick={() => onNavigate?.('home')} className="text-[13px] font-bold text-muted hover:text-navy">
-            ← Back to dashboard
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <button onClick={() => onNavigate?.('home')} className="text-[13px] font-bold text-muted hover:text-navy">
+              ← Back to dashboard
+            </button>
+            <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">This week with {childName}</h1>
+            <p className="mt-1 text-[14px] font-bold text-muted">Class {cls.n} · {cls.name}</p>
+          </div>
+          <button
+            onClick={onViewReportCard}
+            className="whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[13px] font-extrabold transition-colors duration-150 hover:bg-sun-soft"
+          >
+            Full report card →
           </button>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">This week with {childName}</h1>
-          <p className="mt-1 text-[14px] font-bold text-muted">Class {cls.n} · {cls.name}</p>
         </header>
 
         {error && (

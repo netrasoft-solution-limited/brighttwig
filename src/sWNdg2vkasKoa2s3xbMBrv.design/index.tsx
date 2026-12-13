@@ -15,6 +15,8 @@ import SchoolSignUp, { type SchoolSignUpValues } from '../school-signup'
 import SchoolDashboard from '../school-dashboard'
 import TeacherInviteAccept, { type AcceptInviteValues } from '../teacher-invite-accept'
 import TeacherAttendance from '../teacher-attendance'
+import TeacherGrading from '../teacher-grading'
+import ReportCard from '../report-card'
 import {
   acceptTeacherInvite,
   loadAccount,
@@ -42,6 +44,8 @@ const SCHOOL_SIGN_UP = 'school-signup'
 const SCHOOL_DASHBOARD = 'school-dashboard'
 const TEACHER_INVITE_ACCEPT = 'teacher-invite-accept'
 const TEACHER_ATTENDANCE = 'teacher-attendance'
+const TEACHER_GRADING = 'teacher-grading'
+const REPORT_CARD = 'report-card'
 
 /** A teacher-invite email link lands here with `?inviteToken=...`, ahead of any other screen. */
 const inviteTokenFromUrl = () => new URLSearchParams(window.location.search).get('inviteToken')
@@ -249,6 +253,7 @@ export default function Prototype({ start }: Props) {
           go(TEACHER_MESSAGES)
         }}
         onTakeAttendance={() => go(TEACHER_ATTENDANCE)}
+        onGrading={() => go(TEACHER_GRADING)}
       />
     )
   }
@@ -257,6 +262,9 @@ export default function Prototype({ start }: Props) {
   }
   if (screen === TEACHER_ATTENDANCE && account?.role === 'teacher') {
     return <TeacherAttendance onBack={() => go(TEACHER_DASHBOARD)} />
+  }
+  if (screen === TEACHER_GRADING && account?.role === 'teacher') {
+    return <TeacherGrading onBack={() => go(TEACHER_DASHBOARD)} />
   }
   if (screen === SCHOOL_DASHBOARD && account?.role === 'school_admin') {
     return <SchoolDashboard schoolName={account.school?.name ?? account.name} onLogout={handleLogout} />
@@ -313,8 +321,12 @@ export default function Prototype({ start }: Props) {
           onAddChild={() => go(ADD_CHILD)}
           onAvatarUploaded={handleAvatarUploaded}
           onLogout={handleLogout}
+          onViewReportCard={() => go(REPORT_CARD)}
         />
       )
+    }
+    if (screen === REPORT_CARD) {
+      return <ReportCard childId={child.id} onBack={() => go(WEEKLY_REPORT)} />
     }
     if (screen === MESSAGES) {
       return (

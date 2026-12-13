@@ -92,6 +92,7 @@ model Child {
   completions LessonCompletion[]
   messages    Message[]
   attendance  AttendanceRecord[]
+  grades      Grade[]
 
   @@index([parentId])
   @@index([classroomId])
@@ -115,11 +116,12 @@ model Classroom {
   coverPhotoProvider   String?
   coverPhotoProviderId String?
 
-  teacher    User?              @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  school     School?            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  children   Child[]
-  invites    TeacherInvite[]
-  attendance AttendanceRecord[]
+  teacher     User?              @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  school      School?            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  children    Child[]
+  invites     TeacherInvite[]
+  attendance  AttendanceRecord[]
+  assessments Assessment[]
 
   @@index([schoolId])
 }
@@ -138,6 +140,37 @@ model AttendanceRecord {
 
   @@unique([childId, date])
   @@index([classroomId, date])
+}
+
+model Assessment {
+  id          String   @id @default(uuid()) @db.Uuid
+  classroomId String   @db.Uuid
+  title       String
+  subject     String
+  /// Out of how many points — e.g. 100.
+  maxScore    Int
+  date        DateTime
+  createdAt   DateTime @default(now())
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  grades    Grade[]
+
+  @@index([classroomId])
+}
+
+model Grade {
+  id           String   @id @default(uuid()) @db.Uuid
+  assessmentId String   @db.Uuid
+  childId      String   @db.Uuid
+  score        Int
+  comment      String?
+  gradedAt     DateTime @default(now())
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  child      Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, childId])
+  @@index([childId])
 }
 
 model School {
