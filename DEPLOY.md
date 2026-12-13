@@ -37,6 +37,14 @@ The test site starts with `EMAIL_MODE=simulated`: password-reset codes are logge
 1. In Resend, create an API key, and verify the `brighttwig.netrasoft.co` domain (**Domains → Add domain**, then add the DNS records it shows).
 2. In Render (**brighttwig-api → Environment**), set `EMAIL_MODE` = `resend` and `RESEND_API_KEY` = your key. `EMAIL_FROM` is already set to `BrightTwig <no-reply@brighttwig.netrasoft.co>`.
 
+## Photos (Publitio)
+Child avatars and classroom cover photos need Publitio on a hosted server (there's no disk to keep local uploads on, so these are refused until it's set up):
+1. Create a Publitio account, then an API key + secret (**Settings → API**).
+2. Optionally create a folder for BrightTwig's files and note its id.
+3. In Render (**brighttwig-api → Environment**), set `PUBLITIO_API_KEY`, `PUBLITIO_API_SECRET`, and optionally `PUBLITIO_FOLDER_ID`.
+
+These three were added to `render.yaml` after the Blueprint's first apply, so Render won't prompt for them automatically — add them by hand in the Environment tab.
+
 ## Trying it
 - Sign up as a parent from the landing page, or as a teacher via "Teaching a class? Set up your classroom" on the sign-up screen.
 - A parent can link their child to a teacher's classroom from the Classes screen, using the code the teacher's dashboard shows.

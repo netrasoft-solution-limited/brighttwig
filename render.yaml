@@ -38,3 +38,11 @@ services:
         sync: false
       - key: EMAIL_FROM
         value: BrightTwig <no-reply@brighttwig.netrasoft.co>
+      # Photo storage (avatars, classroom covers). Without these, uploads are
+      # refused on a hosted server (there's no disk to keep them on).
+      - key: PUBLITIO_API_KEY
+        sync: false
+      - key: PUBLITIO_API_SECRET
+        sync: false
+      - key: PUBLITIO_FOLDER_ID
+        sync: false
