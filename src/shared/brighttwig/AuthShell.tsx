@@ -33,7 +33,10 @@ export function AuthShell({
           </button>
         </div>
         <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-12">{children}</div>
-        <p className="text-center text-[12px] font-bold text-muted">No ads, no strangers, ever. · © BrightTwig</p>
+        <p className="text-center text-[12px] font-bold text-muted">
+          No ads, no strangers, ever. · © BrightTwig ·{' '}
+          <a href="/pages/privacy/" className="underline">Privacy</a>
+        </p>
       </div>
 
       <div className="relative hidden p-4 lg:block">

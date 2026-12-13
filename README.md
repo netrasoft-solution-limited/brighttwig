@@ -21,6 +21,7 @@ The other four pages render components in isolation with mock data and don't nee
 - [Landing Page](pages/landing-page/) — `src/uzPeXPb9EmYeMJ1GCvUWux.screen`
 - [Log In](pages/log-in/) — `src/txTgE53PNAheqhCLAGJJ5f.screen`
 - [Sign Up](pages/sign-up/) — `src/iLk8TBiCCthbFoRepvejnN.screen`
+- [Privacy Policy](pages/privacy/) — `src/privacy` — standalone static page, linked from the landing page footer and every auth screen
 
 ## Backend
 

@@ -21,6 +21,9 @@ export default function LandingPage(props: Props) {
       {showAppSection && <ParentApp />}
       <Testimonials />
       <Pricing initialBilling={billing as 'monthly' | 'yearly'} onStart={onStart} />
+      <footer className="px-5 py-8 text-center text-[13px] font-bold text-muted sm:px-10">
+        © BrightTwig · <a href="/pages/privacy/" className="underline">Privacy</a>
+      </footer>
     </div>
   )
 }
