@@ -4,7 +4,6 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://brighttwig-api.onrender.com/api/:path*" },
-    { "source": "/", "destination": "/pages/brighttwig/" }
+    { "source": "/api/:path*", "destination": "https://brighttwig-api.onrender.com/api/:path*" }
   ]
 }
