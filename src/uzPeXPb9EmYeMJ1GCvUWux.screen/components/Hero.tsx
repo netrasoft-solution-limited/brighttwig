@@ -1,8 +1,10 @@
-import React from 'react'
-import { Play } from 'lucide-react'
+import React, { useState } from 'react'
 import { ArrowChip, IMG, Logo } from './ui'
 
+const CLASS_AGES: Record<number, string> = { 1: '5–6', 2: '6–7', 3: '7–8', 4: '8–9', 5: '9–10' }
+
 export function Hero({ onStart, onLogin }: { onStart?: () => void; onLogin?: () => void }) {
+  const [picked, setPicked] = useState(3)
   return (
     <section className="relative isolate min-h-[640px] overflow-hidden bg-navy text-white lg:min-h-[720px]">
       <img src={IMG.hero} alt="Two children building a tower of toy bricks together" className="absolute inset-0 -z-20 size-full object-cover object-[70%_center]" />
@@ -47,16 +49,23 @@ export function Hero({ onStart, onLogin }: { onStart?: () => void; onLogin?: () 
           Hands-on lessons, caring mentors and playful projects that help young learners read, build, wonder and grow, one happy day at a time.
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <button onClick={onStart} className="flex items-center gap-3 whitespace-nowrap rounded-full bg-sun py-2.5 pl-6 pr-2.5 text-[15px] font-extrabold text-navy transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
-            Start free <ArrowChip className="size-7 bg-navy text-white" />
+        <div className="mt-8 max-w-[380px] rounded-[24px] bg-white p-5 text-navy shadow-[0_30px_60px_-20px_rgba(0,0,0,0.5)]">
+          <p className="text-[13px] font-extrabold">Select your child’s class:</p>
+          <div className="mt-3 grid grid-cols-5 gap-2">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                onClick={() => setPicked(n)}
+                className={`flex flex-col items-center rounded-xl border-2 py-2 transition-colors duration-150 ${picked === n ? 'border-tomato bg-tomato/10 text-tomato' : 'border-cream text-navy/60 hover:border-sun-soft'}`}
+              >
+                <span className="font-display text-[17px] font-bold leading-none">{n}</span>
+                <span className="mt-0.5 text-[9px] font-bold leading-none">{CLASS_AGES[n]}</span>
+              </button>
+            ))}
+          </div>
+          <button onClick={onStart} className="mt-4 flex w-full items-center justify-center gap-3 rounded-full bg-tomato py-3 text-[15px] font-extrabold text-white transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
+            Start free for Class {picked} <ArrowChip className="size-7 bg-white text-tomato" />
           </button>
-          <a href="#" className="flex items-center gap-3 whitespace-nowrap rounded-full bg-white/15 py-2.5 pl-6 pr-2.5 text-[15px] font-extrabold text-white backdrop-blur-sm transition-colors duration-150 hover:bg-white/25">
-            Watch our story
-            <span className="grid size-7 place-items-center rounded-full bg-white text-navy">
-              <Play className="size-3 fill-current" />
-            </span>
-          </a>
         </div>
       </div>
     </section>

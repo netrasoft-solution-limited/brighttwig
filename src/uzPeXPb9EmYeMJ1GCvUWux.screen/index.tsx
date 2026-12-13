@@ -3,6 +3,7 @@ import React from 'react'
 import { Hero } from './components/Hero'
 import { PathChooser } from './components/PathChooser'
 import { Intro } from './components/Intro'
+import { WhyTech } from './components/WhyTech'
 import { Classes } from './components/Classes'
 import { Moments } from './components/Moments'
 import { ParentApp } from './components/ParentApp'
@@ -18,6 +19,7 @@ export default function LandingPage(props: Props) {
       <Hero onStart={onStart} onLogin={onLogin} />
       <PathChooser onParent={onStart} onSchool={onSchool} />
       <Intro />
+      <WhyTech />
       <Classes />
       <Moments />
       {showAppSection && <ParentApp onStart={onStart} />}
