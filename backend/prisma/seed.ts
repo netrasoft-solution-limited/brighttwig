@@ -111,6 +111,24 @@ const LESSONS: { class: number; subject: string; title: string; minutes: number;
     prompt: 'Write three steps to make a sandwich, in the right order.',
     hint: 'Think like a robot: it only does exactly what you tell it, in order.',
   },
+  {
+    class: 3,
+    subject: 'Robotics',
+    title: 'Meet your Arduino',
+    minutes: 20,
+    prompt:
+      "Look at your Arduino board. Find the USB port, the row of numbered pins, and the tiny light labelled 'L'. Plug it in with the USB cable — what does the 'L' light do?",
+    hint: "The 'L' light blinks on its own as soon as the board is powered — that's the board saying hello before you've written any code.",
+  },
+  {
+    class: 3,
+    subject: 'Robotics',
+    title: 'Blink an LED',
+    minutes: 25,
+    prompt:
+      'Connect an LED and a resistor from pin 13 to GND. Try this code: turn pin 13 HIGH, wait one second, turn it LOW, wait one second, and repeat. What happens to the LED?',
+    hint: "HIGH means 'on' and LOW means 'off'. delay(1000) just means 'wait one second' before the next step.",
+  },
   // Stage 4: Bold Adventurers (Class 4, ages 8-9)
   {
     class: 4,
@@ -136,6 +154,32 @@ const LESSONS: { class: number; subject: string; title: string; minutes: number;
     prompt: "Find your country on a map. What's one country that shares a border with it?",
     hint: 'Borders are the lines where one country ends and another begins.',
   },
+  {
+    class: 4,
+    subject: 'Coding',
+    title: 'Loops',
+    minutes: 25,
+    prompt: 'Write "jump" five times without typing it five separate times — what short instruction could repeat it for you?',
+    hint: 'A loop says "do this 5 times" instead of writing the same line over and over.',
+  },
+  {
+    class: 4,
+    subject: 'Robotics',
+    title: 'Button-controlled light',
+    minutes: 25,
+    prompt:
+      'Wire a push button into pin 2 and an LED into pin 13. Write code that checks pin 2: if the button is pressed, turn the LED on; otherwise, turn it off.',
+    hint: 'This is an "if": if the button reads pressed, turn the LED HIGH; if not, turn it LOW.',
+  },
+  {
+    class: 4,
+    subject: 'Robotics',
+    title: 'Traffic light project',
+    minutes: 25,
+    prompt:
+      'Wire a red, yellow and green LED to three pins. Make them light in order like a real traffic light: green for 3 seconds, yellow for 1 second, red for 3 seconds, then repeat.',
+    hint: 'Turn one LED on and the others off for each step, with a delay() matching how long that colour should stay lit.',
+  },
   // Stage 5: Future Makers (Class 5, ages 9-10)
   {
     class: 5,
@@ -160,6 +204,32 @@ const LESSONS: { class: number; subject: string; title: string; minutes: number;
     minutes: 30,
     prompt: 'Prepare a 1-minute talk about your favourite animal. Practise saying it out loud.',
     hint: 'Start with why you like it, then give two interesting facts.',
+  },
+  {
+    class: 5,
+    subject: 'Coding',
+    title: 'Variables',
+    minutes: 25,
+    prompt: 'A game needs to remember a player\'s score. What would you name that piece of information, and what number would it start at?',
+    hint: 'A variable is just a labelled box for a value, like "score = 0", that your code can change later.',
+  },
+  {
+    class: 5,
+    subject: 'Robotics',
+    title: 'Reading a sensor',
+    minutes: 30,
+    prompt:
+      'Connect a photoresistor (light sensor) to an analog pin. Read its value in bright light, then cover it with your hand. How much does the number change?',
+    hint: 'Analog pins read a range of numbers, not just on/off — more light usually means a higher number.',
+  },
+  {
+    class: 5,
+    subject: 'Robotics',
+    title: 'Build a simple alarm',
+    minutes: 30,
+    prompt:
+      'Combine a light sensor with a buzzer: if the sensor reading drops below a number you choose (it\'s gone dark), sound the buzzer until the light comes back.',
+    hint: 'This is the same "if" idea as the button lesson, but checking a sensor\'s number instead of a simple on/off press.',
   },
 ]
 

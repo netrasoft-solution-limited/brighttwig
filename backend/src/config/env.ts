@@ -8,6 +8,8 @@ export type Env = {
   TRUST_PROXY: boolean
   DATABASE_URL: string
   CORS_ORIGINS: string[]
+  /** The one public web address for links in emails and payment redirects — not the CORS allow-list, which can hold several. */
+  PUBLIC_WEB_URL: string
   /** Parent session lifetime. */
   SESSION_DAYS: number
   /** `simulated` logs emails instead of sending them; `resend` sends through Resend. */
@@ -43,6 +45,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
+    PUBLIC_WEB_URL: (raw.PUBLIC_WEB_URL as string) || String(raw.CORS_ORIGINS ?? 'http://localhost:5173').split(',')[0].trim(),
     SESSION_DAYS: Number(raw.SESSION_DAYS ?? 30),
     EMAIL_MODE: (raw.EMAIL_MODE as Env['EMAIL_MODE']) ?? 'simulated',
     RESEND_API_KEY: (raw.RESEND_API_KEY as string) ?? '',

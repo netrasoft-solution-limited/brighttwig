@@ -28,6 +28,10 @@ services:
       # Your Vercel site address, e.g. https://brighttwig.vercel.app
       - key: CORS_ORIGINS
         sync: false
+      # The same Vercel address — used for links in emails and payment
+      # redirects. Set to the exact site address, not a dev origin.
+      - key: PUBLIC_WEB_URL
+        sync: false
       - key: SESSION_DAYS
         value: "30"
       # Email through Resend from the verified brighttwig.netrasoft.co domain.

@@ -86,7 +86,7 @@ export class SchoolsService {
       },
     })
 
-    const webUrl = this.config.get('CORS_ORIGINS', { infer: true })[0] ?? ''
+    const webUrl = this.config.get('PUBLIC_WEB_URL', { infer: true })
     const link = `${webUrl}/pages/brighttwig/?inviteToken=${token}#teacher-invite`
     await this.email.send({
       to: normalized,

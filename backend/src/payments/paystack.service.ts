@@ -45,7 +45,7 @@ export class PaystackService {
       return { authorizationUrl: `simulated://paystack/${reference}`, reference }
     }
 
-    const webUrl = this.config.get('CORS_ORIGINS', { infer: true })[0] ?? ''
+    const webUrl = this.config.get('PUBLIC_WEB_URL', { infer: true })
     const callbackUrl = `${webUrl}/pages/brighttwig/?billingReturn=${reference}#school-dashboard`
     const res = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
