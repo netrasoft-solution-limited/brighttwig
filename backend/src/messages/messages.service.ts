@@ -21,7 +21,9 @@ export class MessagesService {
     userId: string,
     role: Role,
   ) {
-    const ok = (role === 'PARENT' && child.parentId === userId) || (role === 'TEACHER' && child.classroom?.teacherId === userId)
+    const ok =
+      (role === 'PARENT' && child.parentId === userId) ||
+      ((role === 'TEACHER' || role === 'TUTOR') && child.classroom?.teacherId === userId)
     if (!ok) throw new NotFoundException('Child not found.')
   }
 

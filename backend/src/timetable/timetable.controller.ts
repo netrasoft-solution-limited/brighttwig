@@ -41,7 +41,7 @@ class SlotBody {
 }
 
 function requireTeacher(user: AuthUser) {
-  if (user.role !== 'TEACHER') throw new ForbiddenException('Only a teacher account can do this.')
+  if (user.role !== 'TEACHER' && user.role !== 'TUTOR') throw new ForbiddenException('Only a teacher account can do this.')
 }
 
 @Controller('classroom/timetable')

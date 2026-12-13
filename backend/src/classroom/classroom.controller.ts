@@ -35,7 +35,7 @@ export class ClassroomController {
 
   @Get('roster')
   roster(@CurrentUser() user: AuthUser) {
-    if (user.role !== 'TEACHER') throw new ForbiddenException('Only a teacher account can view a roster.')
+    if (user.role !== 'TEACHER' && user.role !== 'TUTOR') throw new ForbiddenException('Only a teacher account can view a roster.')
     return this.classrooms.rosterFor(user.id)
   }
 }

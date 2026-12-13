@@ -41,13 +41,13 @@ export class AttendanceController {
 
   @Get()
   roster(@Query() query: DateQuery, @CurrentUser() user: AuthUser) {
-    if (user.role !== 'TEACHER') throw new ForbiddenException('Only a teacher account can view attendance.')
+    if (user.role !== 'TEACHER' && user.role !== 'TUTOR') throw new ForbiddenException('Only a teacher account can view attendance.')
     return this.attendance.rosterForDate(user.id, query.date)
   }
 
   @Post()
   mark(@Body() body: MarkAttendanceBody, @CurrentUser() user: AuthUser) {
-    if (user.role !== 'TEACHER') throw new ForbiddenException('Only a teacher account can mark attendance.')
+    if (user.role !== 'TEACHER' && user.role !== 'TUTOR') throw new ForbiddenException('Only a teacher account can mark attendance.')
     return this.attendance.mark(user.id, body.date, body.entries)
   }
 }

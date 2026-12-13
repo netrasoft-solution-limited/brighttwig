@@ -43,7 +43,7 @@ import { SchoolsService } from '../schools/schools.service'
 
 /** Gates the internal ops screen with one shared secret — not the regular cookie-session auth. There's no staff-account system; this is a solo-operator tool. */
 @Injectable()
-class OpsGuard implements CanActivate {
+export class OpsGuard implements CanActivate {
   constructor(private readonly config: ConfigService<Env, true>) {}
 
   canActivate(ctx: ExecutionContext): boolean {

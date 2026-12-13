@@ -14,6 +14,7 @@ import TeacherMessages from '../teacher-messages'
 import SchoolSignUp, { type SchoolSignUpValues } from '../school-signup'
 import SchoolDashboard from '../school-dashboard'
 import TeacherInviteAccept, { type AcceptInviteValues } from '../teacher-invite-accept'
+import TutorInviteAccept, { type AcceptTutorInviteValues } from '../tutor-invite-accept'
 import TeacherAttendance from '../teacher-attendance'
 import TeacherGrading from '../teacher-grading'
 import ReportCard from '../report-card'
@@ -21,6 +22,7 @@ import TeacherTimetable from '../teacher-timetable'
 import TeacherStaff from '../teacher-staff'
 import {
   acceptTeacherInvite,
+  acceptTutorInvite,
   loadAccount,
   logIn,
   logOut,
@@ -45,6 +47,7 @@ const TEACHER_MESSAGES = 'teacher-messages'
 const SCHOOL_SIGN_UP = 'school-signup'
 const SCHOOL_DASHBOARD = 'school-dashboard'
 const TEACHER_INVITE_ACCEPT = 'teacher-invite-accept'
+const TUTOR_INVITE_ACCEPT = 'tutor-invite-accept'
 const TEACHER_ATTENDANCE = 'teacher-attendance'
 const TEACHER_GRADING = 'teacher-grading'
 const TEACHER_TIMETABLE = 'teacher-timetable'
@@ -53,6 +56,8 @@ const REPORT_CARD = 'report-card'
 
 /** A teacher-invite email link lands here with `?inviteToken=...`, ahead of any other screen. */
 const inviteTokenFromUrl = () => new URLSearchParams(window.location.search).get('inviteToken')
+/** A tutor-invite email link lands here with `?tutorInviteToken=...`, ahead of any other screen. */
+const tutorInviteTokenFromUrl = () => new URLSearchParams(window.location.search).get('tutorInviteToken')
 
 const TAB_SCREEN = { home: DASHBOARD, classes: CLASSES, reports: WEEKLY_REPORT, messages: MESSAGES } as const
 
@@ -63,7 +68,10 @@ type Props = { start?: string }
 
 export default function Prototype({ start }: Props) {
   const [inviteToken] = useState(inviteTokenFromUrl)
-  const [screen, setScreen] = useState(() => (inviteToken ? TEACHER_INVITE_ACCEPT : (start ?? LANDING)))
+  const [tutorInviteToken] = useState(tutorInviteTokenFromUrl)
+  const [screen, setScreen] = useState(() =>
+    inviteToken ? TEACHER_INVITE_ACCEPT : tutorInviteToken ? TUTOR_INVITE_ACCEPT : (start ?? LANDING),
+  )
   const [busy, setBusy] = useState(false)
   const [isNew, setIsNew] = useState(false)
   const [account, setAccount] = useState<Account | null>(null)
@@ -71,9 +79,10 @@ export default function Prototype({ start }: Props) {
   const [messageChild, setMessageChild] = useState<{ id: string; name: string } | null>(null)
   const [signUpError, setSignUpError] = useState<string | null>(null)
   const [logInError, setLogInError] = useState<string | null>(null)
-  const [restoring, setRestoring] = useState(!start && !inviteToken)
+  const [restoring, setRestoring] = useState(!start && !inviteToken && !tutorInviteToken)
 
-  const screenFor = (acc: Account) => (acc.role === 'teacher' ? TEACHER_DASHBOARD : acc.role === 'school_admin' ? SCHOOL_DASHBOARD : DASHBOARD)
+  const screenFor = (acc: Account) =>
+    acc.role === 'teacher' || acc.role === 'tutor' ? TEACHER_DASHBOARD : acc.role === 'school_admin' ? SCHOOL_DASHBOARD : DASHBOARD
 
   const enterAccount = (acc: Account) => {
     setAccount(acc)
@@ -82,7 +91,7 @@ export default function Prototype({ start }: Props) {
   }
 
   useEffect(() => {
-    if (start || inviteToken) return
+    if (start || inviteToken || tutorInviteToken) return
     loadAccount()
       .then((found) => {
         if (found) enterAccount(found)
@@ -144,6 +153,20 @@ export default function Prototype({ start }: Props) {
     setSignUpError(null)
     try {
       const created = await acceptTeacherInvite({ token: inviteToken, ...values })
+      enterAccount(created)
+    } catch (err) {
+      setSignUpError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleAcceptTutorInvite = async (values: AcceptTutorInviteValues) => {
+    if (!tutorInviteToken) return
+    setBusy(true)
+    setSignUpError(null)
+    try {
+      const created = await acceptTutorInvite({ token: tutorInviteToken, ...values })
       enterAccount(created)
     } catch (err) {
       setSignUpError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
@@ -236,6 +259,16 @@ export default function Prototype({ start }: Props) {
       />
     )
   }
+  if (screen === TUTOR_INVITE_ACCEPT && tutorInviteToken) {
+    return (
+      <TutorInviteAccept
+        busy={busy}
+        errorMessage={signUpError ?? undefined}
+        onSubmit={handleAcceptTutorInvite}
+        onHome={() => go(LANDING)}
+      />
+    )
+  }
   if (screen === LOG_IN) {
     return (
       <LogIn
@@ -247,7 +280,7 @@ export default function Prototype({ start }: Props) {
       />
     )
   }
-  if (screen === TEACHER_DASHBOARD && account?.role === 'teacher') {
+  if (screen === TEACHER_DASHBOARD && (account?.role === 'teacher' || account?.role === 'tutor')) {
     return (
       <TeacherDashboard
         teacherName={account.name}
@@ -263,19 +296,19 @@ export default function Prototype({ start }: Props) {
       />
     )
   }
-  if (screen === TEACHER_MESSAGES && account?.role === 'teacher' && messageChild) {
+  if (screen === TEACHER_MESSAGES && (account?.role === 'teacher' || account?.role === 'tutor') && messageChild) {
     return <TeacherMessages childId={messageChild.id} childName={messageChild.name} onBack={() => go(TEACHER_DASHBOARD)} />
   }
-  if (screen === TEACHER_ATTENDANCE && account?.role === 'teacher') {
+  if (screen === TEACHER_ATTENDANCE && (account?.role === 'teacher' || account?.role === 'tutor')) {
     return <TeacherAttendance onBack={() => go(TEACHER_DASHBOARD)} />
   }
-  if (screen === TEACHER_GRADING && account?.role === 'teacher') {
+  if (screen === TEACHER_GRADING && (account?.role === 'teacher' || account?.role === 'tutor')) {
     return <TeacherGrading onBack={() => go(TEACHER_DASHBOARD)} />
   }
-  if (screen === TEACHER_TIMETABLE && account?.role === 'teacher') {
+  if (screen === TEACHER_TIMETABLE && (account?.role === 'teacher' || account?.role === 'tutor')) {
     return <TeacherTimetable onBack={() => go(TEACHER_DASHBOARD)} />
   }
-  if (screen === TEACHER_STAFF && account?.role === 'teacher') {
+  if (screen === TEACHER_STAFF && (account?.role === 'teacher' || account?.role === 'tutor')) {
     return <TeacherStaff onBack={() => go(TEACHER_DASHBOARD)} />
   }
   if (screen === SCHOOL_DASHBOARD && account?.role === 'school_admin') {

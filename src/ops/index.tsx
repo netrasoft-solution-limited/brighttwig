@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import {
   createOpsInvoice,
+  inviteOpsTutor,
   listOpsInvoices,
   listOpsPayments,
   listOpsSchools,
+  listOpsTutors,
   refundOpsPayment,
   updateOpsSchoolBilling,
   voidOpsInvoice,
@@ -11,6 +13,8 @@ import {
   type OpsInvoice,
   type OpsPayment,
   type OpsSchool,
+  type OpsTutor,
+  type OpsTutorInvite,
 } from '../lib/ops'
 import { ApiError } from '../lib/api'
 
@@ -89,7 +93,81 @@ export default function Ops() {
             ))}
           </div>
         )}
+
+        <TutorsSection opsKey={key} />
       </div>
+    </div>
+  )
+}
+
+function TutorsSection({ opsKey }: { opsKey: string }) {
+  const [data, setData] = useState<{ tutors: OpsTutor[]; pendingInvites: OpsTutorInvite[] } | null>(null)
+  const [email, setEmail] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
+
+  const load = () => listOpsTutors(opsKey).then(setData).catch(() => undefined)
+
+  useEffect(() => {
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const invite = (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setSending(true)
+    inviteOpsTutor(opsKey, email)
+      .then(() => {
+        setEmail('')
+        load()
+      })
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t send that invite.'))
+      .finally(() => setSending(false))
+  }
+
+  return (
+    <div className="mt-10">
+      <h1 className="text-xl font-bold">Tutors</h1>
+      <form onSubmit={invite} className="mt-4 flex gap-2 rounded-xl bg-white p-3">
+        <input
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="tutor@example.com"
+          className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+        />
+        <button type="submit" disabled={sending} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+          {sending ? 'Sending…' : 'Send invite'}
+        </button>
+      </form>
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+
+      {!data ? (
+        <p className="mt-4 text-sm text-slate-500">Loading…</p>
+      ) : (
+        <div className="mt-4 space-y-2">
+          {data.tutors.map((t) => (
+            <div key={t.id} className="rounded-xl bg-white p-4 text-sm">
+              <p className="font-semibold">{t.name} <span className="font-normal text-slate-500">· {t.email}</span></p>
+              {t.classroom ? (
+                <p className="mt-1 text-slate-600">
+                  {t.classroom.name} · Class {t.classroom.classLevel} · code <span className="font-mono">{t.classroom.code}</span> · {t.classroom.childCount} child{t.classroom.childCount === 1 ? '' : 'ren'}
+                </p>
+              ) : (
+                <p className="mt-1 text-slate-500">No cohort set up yet.</p>
+              )}
+            </div>
+          ))}
+          {data.pendingInvites.map((i) => (
+            <div key={i.id} className="rounded-xl bg-white p-4 text-sm text-slate-500">
+              {i.email} · invite pending
+            </div>
+          ))}
+          {data.tutors.length === 0 && data.pendingInvites.length === 0 && <p className="text-sm text-slate-500">No tutors yet.</p>}
+        </div>
+      )}
     </div>
   )
 }

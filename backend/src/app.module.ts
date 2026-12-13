@@ -17,6 +17,7 @@ import { SchoolsModule } from './schools/schools.controller'
 import { StaffModule } from './staff/staff.controller'
 import { StorageModule } from './storage/storage.controller'
 import { TimetableModule } from './timetable/timetable.controller'
+import { TutorsModule } from './tutors/tutors.controller'
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { TimetableModule } from './timetable/timetable.controller'
     TimetableModule,
     FinanceModule,
     StaffModule,
+    TutorsModule,
   ],
   controllers: [HealthController],
 })

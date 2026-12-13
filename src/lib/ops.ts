@@ -94,3 +94,24 @@ export function refundOpsPayment(key: string, paymentId: string, amountKobo?: nu
     body: JSON.stringify({ amountKobo, reason }),
   })
 }
+
+export type OpsTutor = {
+  id: string
+  name: string
+  email: string
+  classroom: { name: string; classLevel: number; code: string; childCount: number } | null
+}
+
+export type OpsTutorInvite = { id: string; email: string; createdAt: string }
+
+export function listOpsTutors(key: string): Promise<{ tutors: OpsTutor[]; pendingInvites: OpsTutorInvite[] }> {
+  return api<{ tutors: OpsTutor[]; pendingInvites: OpsTutorInvite[] }>('/ops/tutors', { headers: { 'x-ops-key': key } })
+}
+
+export function inviteOpsTutor(key: string, email: string): Promise<{ invited: true }> {
+  return api<{ invited: true }>('/ops/tutors', {
+    method: 'POST',
+    headers: { 'x-ops-key': key },
+    body: JSON.stringify({ email }),
+  })
+}

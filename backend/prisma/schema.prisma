@@ -19,6 +19,8 @@ enum Role {
   PARENT
   TEACHER
   SCHOOL_ADMIN
+  /// BrightTwig's own in-house tutor, running a home classroom (schoolId: null) for parent-enrolled kids — distinct from a school-employed TEACHER.
+  TUTOR
 }
 
 enum SchoolStatus {
@@ -62,7 +64,7 @@ model User {
   schoolId     String?  @db.Uuid
   createdAt    DateTime @default(now())
 
-  /// Staff profile fields — only meaningful for TEACHER accounts.
+  /// Staff profile fields — only meaningful for TEACHER and TUTOR accounts.
   phone      String?
   /// An organizational title (e.g. "Lead Robotics Instructor") — set by the school admin, not the teacher.
   title      String?
@@ -266,6 +268,19 @@ model TeacherInvite {
 
   @@index([schoolId])
   @@index([classroomId])
+}
+
+/// Invites one of BrightTwig's own tutors; unlike TeacherInvite, there's no pre-existing
+/// school/classroom — the tutor picks their own cohort name/class level at acceptance,
+/// same as the self-serve teacher-signup path, just gated behind an invite.
+model TutorInvite {
+  id         String    @id @default(uuid()) @db.Uuid
+  email      String
+  /// SHA-256 of the invite token; the token itself is never stored.
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
 }
 
 model Payment {

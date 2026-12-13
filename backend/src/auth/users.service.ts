@@ -20,10 +20,10 @@ export class UsersService {
       }
     }
 
-    if (user.role === 'TEACHER') {
+    if (user.role === 'TEACHER' || user.role === 'TUTOR') {
       const classroom = await this.prisma.classroom.findUnique({ where: { teacherId: userId } })
       return {
-        role: 'teacher' as const,
+        role: user.role === 'TUTOR' ? ('tutor' as const) : ('teacher' as const),
         name: user.parentName,
         email: user.email,
         classroom: classroom

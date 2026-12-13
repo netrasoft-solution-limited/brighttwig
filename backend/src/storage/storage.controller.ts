@@ -75,7 +75,7 @@ export class StorageController {
   @Post('classroom/cover')
   @UseInterceptors(uploadInterceptor())
   async classroomCover(@CurrentUser() user: AuthUser, @UploadedFile() file: Express.Multer.File | undefined) {
-    if (user.role !== 'TEACHER') throw new ForbiddenException('Only a teacher account can set a classroom photo.')
+    if (user.role !== 'TEACHER' && user.role !== 'TUTOR') throw new ForbiddenException('Only a teacher account can set a classroom photo.')
     const classroom = await this.prisma.classroom.findUnique({ where: { teacherId: user.id } })
     if (!classroom) throw new NotFoundException('No classroom set up yet.')
 
