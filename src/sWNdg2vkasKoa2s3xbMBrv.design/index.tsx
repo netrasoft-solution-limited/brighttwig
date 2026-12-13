@@ -6,9 +6,10 @@ import LogIn, { type LogInValues } from '../txTgE53PNAheqhCLAGJJ5f.screen'
 import Dashboard from '../gbvo3Zdnjw8ooqcraDBbhb.screen'
 import Classes from '../classes'
 import WeeklyReport from '../weekly-report'
+import AddChild from '../add-child'
 import TeacherSignUp, { type TeacherSignUpValues } from '../teacher-signup'
 import TeacherDashboard from '../teacher-dashboard'
-import { loadAccount, logIn, logOut, signUp, teacherSignUp, type Account } from '../lib/auth'
+import { loadAccount, logIn, logOut, signUp, teacherSignUp, type Account, type ChildSummary } from '../lib/auth'
 
 const LANDING = 'uzPeXPb9EmYeMJ1GCvUWux'
 const SIGN_UP = 'iLk8TBiCCthbFoRepvejnN'
@@ -16,6 +17,7 @@ const LOG_IN = 'txTgE53PNAheqhCLAGJJ5f'
 const DASHBOARD = 'gbvo3Zdnjw8ooqcraDBbhb'
 const CLASSES = 'classes'
 const WEEKLY_REPORT = 'weekly-report'
+const ADD_CHILD = 'add-child'
 const TEACHER_SIGN_UP = 'teacher-signup'
 const TEACHER_DASHBOARD = 'teacher-dashboard'
 
@@ -31,20 +33,24 @@ export default function Prototype({ start }: Props) {
   const [busy, setBusy] = useState(false)
   const [isNew, setIsNew] = useState(false)
   const [account, setAccount] = useState<Account | null>(null)
+  const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
   const [signUpError, setSignUpError] = useState<string | null>(null)
   const [logInError, setLogInError] = useState<string | null>(null)
   const [restoring, setRestoring] = useState(!start)
 
   const screenFor = (acc: Account) => (acc.role === 'teacher' ? TEACHER_DASHBOARD : DASHBOARD)
 
+  const enterAccount = (acc: Account) => {
+    setAccount(acc)
+    if (acc.role === 'parent') setSelectedChildId(acc.children[0]?.id ?? null)
+    setScreen(screenFor(acc))
+  }
+
   useEffect(() => {
     if (start) return
     loadAccount()
       .then((found) => {
-        if (found) {
-          setAccount(found)
-          setScreen(screenFor(found))
-        }
+        if (found) enterAccount(found)
       })
       .catch((err) => console.error('Failed to restore session', err))
       .finally(() => setRestoring(false))
@@ -62,9 +68,8 @@ export default function Prototype({ start }: Props) {
     setSignUpError(null)
     try {
       const created = await signUp(values)
-      setAccount(created)
       setIsNew(true)
-      setScreen(screenFor(created))
+      enterAccount(created)
     } catch (err) {
       setSignUpError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
     } finally {
@@ -77,8 +82,7 @@ export default function Prototype({ start }: Props) {
     setSignUpError(null)
     try {
       const created = await teacherSignUp(values)
-      setAccount(created)
-      setScreen(screenFor(created))
+      enterAccount(created)
     } catch (err) {
       setSignUpError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
     } finally {
@@ -91,9 +95,8 @@ export default function Prototype({ start }: Props) {
     setLogInError(null)
     try {
       const found = await logIn(values)
-      setAccount(found)
       setIsNew(false)
-      setScreen(screenFor(found))
+      enterAccount(found)
     } catch (err) {
       setLogInError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
     } finally {
@@ -104,7 +107,24 @@ export default function Prototype({ start }: Props) {
   const handleLogout = async () => {
     await logOut()
     setAccount(null)
+    setSelectedChildId(null)
     go(LANDING)
+  }
+
+  /** Updates a child's avatar in place, so every screen reflects it without a refetch. */
+  const handleAvatarUploaded = (childId: string, url: string) => {
+    setAccount((acc) =>
+      acc?.role === 'parent'
+        ? { ...acc, children: acc.children.map((c) => (c.id === childId ? { ...c, avatarUrl: url } : c)) }
+        : acc,
+    )
+  }
+
+  const handleAddChild = (child: ChildSummary) => {
+    setAccount((acc) => (acc?.role === 'parent' ? { ...acc, children: [...acc.children, child] } : acc))
+    setSelectedChildId(child.id)
+    setIsNew(false)
+    go(DASHBOARD)
   }
 
   if (restoring) return null
@@ -146,41 +166,62 @@ export default function Prototype({ start }: Props) {
   if (screen === TEACHER_DASHBOARD && account?.role === 'teacher') {
     return <TeacherDashboard teacherName={account.name} onLogout={handleLogout} />
   }
-  if (screen === DASHBOARD && account?.role === 'parent') {
-    return (
-      <Dashboard
-        state={isNew ? 'new account' : 'default'}
-        parentName={account.parentName}
-        childName={account.child?.name}
-        childClass={account.child?.class}
-        streak={account.child?.streak}
-        childAvatarUrl={account.child?.avatarUrl}
-        onLogout={handleLogout}
-        onNavigate={goTab}
-      />
-    )
+
+  if (account?.role === 'parent' && account.children.length > 0) {
+    const child = account.children.find((c) => c.id === selectedChildId) ?? account.children[0]
+
+    if (screen === ADD_CHILD) {
+      return <AddChild onBack={() => go(DASHBOARD)} onAdded={handleAddChild} />
+    }
+    if (screen === DASHBOARD) {
+      return (
+        <Dashboard
+          state={isNew ? 'new account' : 'default'}
+          parentName={account.parentName}
+          childName={child.name}
+          childClass={child.class}
+          streak={child.streak}
+          kids={account.children}
+          selectedChildId={child.id}
+          onSelectChild={setSelectedChildId}
+          onAddChild={() => go(ADD_CHILD)}
+          onAvatarUploaded={handleAvatarUploaded}
+          onLogout={handleLogout}
+          onNavigate={goTab}
+        />
+      )
+    }
+    if (screen === CLASSES) {
+      return (
+        <Classes
+          childId={child.id}
+          childName={child.name}
+          childClass={child.class}
+          kids={account.children}
+          onNavigate={goTab}
+          onSelectChild={setSelectedChildId}
+          onAddChild={() => go(ADD_CHILD)}
+          onAvatarUploaded={handleAvatarUploaded}
+          onLogout={handleLogout}
+        />
+      )
+    }
+    if (screen === WEEKLY_REPORT) {
+      return (
+        <WeeklyReport
+          childId={child.id}
+          childName={child.name}
+          childClass={child.class}
+          kids={account.children}
+          onNavigate={goTab}
+          onSelectChild={setSelectedChildId}
+          onAddChild={() => go(ADD_CHILD)}
+          onAvatarUploaded={handleAvatarUploaded}
+          onLogout={handleLogout}
+        />
+      )
+    }
   }
-  if (screen === CLASSES && account?.role === 'parent' && account.child) {
-    return (
-      <Classes
-        childName={account.child.name}
-        childClass={account.child.class}
-        childAvatarUrl={account.child.avatarUrl}
-        onNavigate={goTab}
-        onLogout={handleLogout}
-      />
-    )
-  }
-  if (screen === WEEKLY_REPORT && account?.role === 'parent' && account.child) {
-    return (
-      <WeeklyReport
-        childName={account.child.name}
-        childClass={account.child.class}
-        childAvatarUrl={account.child.avatarUrl}
-        onNavigate={goTab}
-        onLogout={handleLogout}
-      />
-    )
-  }
+
   return <LandingPage onStart={() => go(SIGN_UP)} onLogin={() => go(LOG_IN)} />
 }

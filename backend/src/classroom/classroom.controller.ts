@@ -1,6 +1,7 @@
-import { Body, Controller, ForbiddenException, Get, Module, Post, UseGuards } from '@nestjs/common'
-import { IsString, Matches } from 'class-validator'
+import { Body, Controller, ForbiddenException, Get, Module, Param, Post, UseGuards } from '@nestjs/common'
+import { IsString, IsUUID, Matches } from 'class-validator'
 import { AuthGuard, CurrentUser } from '../auth/guards'
+import { ChildrenModule } from '../children/children.controller'
 import type { AuthUser } from '../auth/session.service'
 import { ClassroomService } from './classroom.service'
 
@@ -10,16 +11,27 @@ class JoinBody {
   code!: string
 }
 
+class ChildIdParam {
+  @IsUUID()
+  childId!: string
+}
+
+@Controller('children/:childId/classroom')
+@UseGuards(AuthGuard)
+export class ChildClassroomController {
+  constructor(private readonly classrooms: ClassroomService) {}
+
+  @Post('join')
+  join(@Param() params: ChildIdParam, @Body() body: JoinBody, @CurrentUser() user: AuthUser) {
+    if (user.role !== 'PARENT') throw new ForbiddenException('Only a parent account can join a classroom.')
+    return this.classrooms.join(user.id, params.childId, body.code)
+  }
+}
+
 @Controller('classroom')
 @UseGuards(AuthGuard)
 export class ClassroomController {
   constructor(private readonly classrooms: ClassroomService) {}
-
-  @Post('join')
-  join(@Body() body: JoinBody, @CurrentUser() user: AuthUser) {
-    if (user.role !== 'PARENT') throw new ForbiddenException('Only a parent account can join a classroom.')
-    return this.classrooms.join(user.id, body.code)
-  }
 
   @Get('roster')
   roster(@CurrentUser() user: AuthUser) {
@@ -29,7 +41,8 @@ export class ClassroomController {
 }
 
 @Module({
-  controllers: [ClassroomController],
+  imports: [ChildrenModule],
+  controllers: [ClassroomController, ChildClassroomController],
   providers: [ClassroomService],
   exports: [ClassroomService],
 })

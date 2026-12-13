@@ -5,18 +5,33 @@ import { Sidebar } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/components/Sidebar'
 import { CLASS_INFO } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/index'
 import { completeLesson, getWeeklyReport, type WeeklyReport as Report } from '../lib/lessons'
 import { ApiError } from '../lib/api'
+import type { ChildSummary } from '../lib/auth'
 
 type Tab = 'home' | 'classes' | 'reports'
 
 type Props = {
+  childId: string
   childName: string
   childClass: number
-  childAvatarUrl?: string | null
+  kids: ChildSummary[]
   onNavigate?: (tab: Tab) => void
+  onSelectChild?: (id: string) => void
+  onAddChild?: () => void
+  onAvatarUploaded?: (childId: string, url: string) => void
   onLogout?: () => void
 }
 
-export default function WeeklyReport({ childName, childClass, childAvatarUrl, onNavigate, onLogout }: Props) {
+export default function WeeklyReport({
+  childId,
+  childName,
+  childClass,
+  kids,
+  onNavigate,
+  onSelectChild,
+  onAddChild,
+  onAvatarUploaded,
+  onLogout,
+}: Props) {
   const cls = CLASS_INFO[childClass - 1] ?? CLASS_INFO[2]
   const [report, setReport] = useState<Report | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -24,17 +39,18 @@ export default function WeeklyReport({ childName, childClass, childAvatarUrl, on
 
   const load = () => {
     setError(null)
-    getWeeklyReport()
+    setReport(null)
+    getWeeklyReport(childId)
       .then(setReport)
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load the weekly report.'))
   }
 
-  useEffect(load, [])
+  useEffect(load, [childId])
 
   const mark = async (lessonId: string, mastered: boolean) => {
     setMarkingId(lessonId)
     try {
-      await completeLesson(lessonId, mastered)
+      await completeLesson(childId, lessonId, mastered)
       load()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Couldn’t save that. Try again.')
@@ -45,7 +61,16 @@ export default function WeeklyReport({ childName, childClass, childAvatarUrl, on
 
   return (
     <div className="flex min-h-full bg-cream font-sans text-navy antialiased lg:h-screen">
-      <Sidebar childName={childName} cls={cls} avatarUrl={childAvatarUrl} active="reports" onNavigate={onNavigate} onLogout={onLogout} />
+      <Sidebar
+        kids={kids}
+        selectedChildId={childId}
+        onSelectChild={onSelectChild}
+        onAddChild={onAddChild}
+        onAvatarUploaded={onAvatarUploaded}
+        active="reports"
+        onNavigate={onNavigate}
+        onLogout={onLogout}
+      />
 
       <main className="min-w-0 flex-1 px-5 pb-28 pt-6 sm:px-8 lg:overflow-y-auto lg:px-10 lg:pb-12 lg:pt-8">
         <header>

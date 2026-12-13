@@ -14,10 +14,13 @@ import {
   UseInterceptors,
 } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-express'
+import { IsUUID } from 'class-validator'
 import type { Response } from 'express'
 import { memoryStorage } from 'multer'
 import { AuthGuard, CurrentUser } from '../auth/guards'
 import type { AuthUser } from '../auth/session.service'
+import { ChildrenModule } from '../children/children.controller'
+import { ChildrenService } from '../children/children.service'
 import { RateLimiter } from '../common/rate-limit'
 import { PrismaService } from '../prisma/prisma.service'
 import { sniffImage } from './image-type'
@@ -28,6 +31,11 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 const uploadInterceptor = () => FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_IMAGE_BYTES, files: 1 } })
 
+class ChildIdParam {
+  @IsUUID()
+  childId!: string
+}
+
 @Controller()
 @UseGuards(AuthGuard)
 export class StorageController {
@@ -37,15 +45,19 @@ export class StorageController {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly limiter: RateLimiter,
+    private readonly children: ChildrenService,
   ) {}
 
   /** A child's photo: the signed-in parent uploads it for their own child. */
-  @Post('children/me/avatar')
+  @Post('children/:childId/avatar')
   @UseInterceptors(uploadInterceptor())
-  async childAvatar(@CurrentUser() user: AuthUser, @UploadedFile() file: Express.Multer.File | undefined) {
+  async childAvatar(
+    @Param() params: ChildIdParam,
+    @CurrentUser() user: AuthUser,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
     if (user.role !== 'PARENT') throw new ForbiddenException('Only a parent account can set a child’s photo.')
-    const child = await this.prisma.child.findFirst({ where: { parentId: user.id }, orderBy: { createdAt: 'asc' } })
-    if (!child) throw new NotFoundException('No child on this account yet.')
+    const child = await this.children.assertOwned(user.id, params.childId)
 
     const { url, provider, providerId } = await this.store(file, user.id, `child-${child.id}`)
 
@@ -111,6 +123,7 @@ export class LocalFilesController {
 }
 
 @Module({
+  imports: [ChildrenModule],
   controllers: [StorageController, LocalFilesController],
   providers: [StorageService, RateLimiter],
   exports: [StorageService],

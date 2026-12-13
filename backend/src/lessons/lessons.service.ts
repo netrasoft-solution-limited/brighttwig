@@ -1,23 +1,17 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
+import { ChildrenService } from '../children/children.service'
+import { dayKey, utcMidnight } from '../common/dates'
 import { PrismaService } from '../prisma/prisma.service'
-
-const dayKey = (d: Date) => d.toISOString().slice(0, 10)
 
 @Injectable()
 export class LessonsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly children: ChildrenService,
+  ) {}
 
-  private async myChild(userId: string) {
-    const child = await this.prisma.child.findFirst({
-      where: { parentId: userId },
-      orderBy: { createdAt: 'asc' },
-    })
-    if (!child) throw new NotFoundException('No child on this account yet.')
-    return child
-  }
-
-  async listForChild(userId: string) {
-    const child = await this.myChild(userId)
+  async listForChild(userId: string, childId: string) {
+    const child = await this.children.assertOwned(userId, childId)
     const lessons = await this.prisma.lesson.findMany({
       where: { class: child.class },
       orderBy: { order: 'asc' },
@@ -36,8 +30,8 @@ export class LessonsService {
     }))
   }
 
-  async complete(userId: string, lessonId: string, mastered: boolean) {
-    const child = await this.myChild(userId)
+  async complete(userId: string, childId: string, lessonId: string, mastered: boolean) {
+    const child = await this.children.assertOwned(userId, childId)
     const lesson = await this.prisma.lesson.findUnique({ where: { id: lessonId } })
     if (!lesson || lesson.class !== child.class) throw new NotFoundException('Lesson not found.')
 
@@ -52,11 +46,9 @@ export class LessonsService {
     return { streak }
   }
 
-  async weeklyReport(userId: string) {
-    const child = await this.myChild(userId)
-    const weekStart = new Date()
-    weekStart.setDate(weekStart.getDate() - 6)
-    weekStart.setHours(0, 0, 0, 0)
+  async weeklyReport(userId: string, childId: string) {
+    const child = await this.children.assertOwned(userId, childId)
+    const weekStart = utcMidnight(6)
 
     const [weekCompletions, allCompletions] = await Promise.all([
       this.prisma.lessonCompletion.findMany({
@@ -106,11 +98,8 @@ export class LessonsService {
     })
     const days = new Set(completions.map((c) => dayKey(c.completedAt)))
     let streak = 0
-    const cursor = new Date()
-    cursor.setHours(0, 0, 0, 0)
-    while (days.has(dayKey(cursor))) {
+    while (days.has(dayKey(utcMidnight(streak)))) {
       streak += 1
-      cursor.setDate(cursor.getDate() - 1)
     }
     return streak
   }

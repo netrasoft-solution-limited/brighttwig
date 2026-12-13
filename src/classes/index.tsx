@@ -7,18 +7,33 @@ import LessonPlayer from '../lesson-player'
 import { joinClassroom } from '../lib/classroom'
 import { getLessons, type Lesson } from '../lib/lessons'
 import { ApiError } from '../lib/api'
+import type { ChildSummary } from '../lib/auth'
 
 type Tab = 'home' | 'classes' | 'reports'
 
 type Props = {
+  childId: string
   childName: string
   childClass: number
-  childAvatarUrl?: string | null
+  kids: ChildSummary[]
   onNavigate?: (tab: Tab) => void
+  onSelectChild?: (id: string) => void
+  onAddChild?: () => void
+  onAvatarUploaded?: (childId: string, url: string) => void
   onLogout?: () => void
 }
 
-export default function Classes({ childName, childClass, childAvatarUrl, onNavigate, onLogout }: Props) {
+export default function Classes({
+  childId,
+  childName,
+  childClass,
+  kids,
+  onNavigate,
+  onSelectChild,
+  onAddChild,
+  onAvatarUploaded,
+  onLogout,
+}: Props) {
   const cls = CLASS_INFO[childClass - 1] ?? CLASS_INFO[2]
   const [lessons, setLessons] = useState<Lesson[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -33,7 +48,7 @@ export default function Classes({ childName, childClass, childAvatarUrl, onNavig
     setJoinBusy(true)
     setJoinError(null)
     try {
-      const { classroomName } = await joinClassroom(code)
+      const { classroomName } = await joinClassroom(childId, code)
       setJoinedName(classroomName)
     } catch (err) {
       setJoinError(err instanceof ApiError ? err.message : 'Couldn’t join that classroom. Try again.')
@@ -44,17 +59,19 @@ export default function Classes({ childName, childClass, childAvatarUrl, onNavig
 
   const load = () => {
     setError(null)
-    getLessons()
+    setLessons(null)
+    getLessons(childId)
       .then(setLessons)
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load this class.'))
   }
 
-  useEffect(load, [])
+  useEffect(load, [childId])
 
   if (openLesson) {
     return (
       <LessonPlayer
         lesson={openLesson}
+        childId={childId}
         childName={childName}
         onBack={() => setOpenLesson(null)}
         onDone={() => {
@@ -67,7 +84,16 @@ export default function Classes({ childName, childClass, childAvatarUrl, onNavig
 
   return (
     <div className="flex min-h-full bg-cream font-sans text-navy antialiased lg:h-screen">
-      <Sidebar childName={childName} cls={cls} avatarUrl={childAvatarUrl} active="classes" onNavigate={onNavigate} onLogout={onLogout} />
+      <Sidebar
+        kids={kids}
+        selectedChildId={childId}
+        onSelectChild={onSelectChild}
+        onAddChild={onAddChild}
+        onAvatarUploaded={onAvatarUploaded}
+        active="classes"
+        onNavigate={onNavigate}
+        onLogout={onLogout}
+      />
 
       <main className="min-w-0 flex-1 px-5 pb-28 pt-6 sm:px-8 lg:overflow-y-auto lg:px-10 lg:pb-12 lg:pt-8">
         <header>

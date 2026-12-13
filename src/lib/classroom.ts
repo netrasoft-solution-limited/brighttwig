@@ -22,8 +22,8 @@ export function getRoster(): Promise<Roster> {
   return api<Roster>('/classroom/roster')
 }
 
-export function joinClassroom(code: string): Promise<{ classroomName: string }> {
-  return api<{ classroomName: string }>('/classroom/join', {
+export function joinClassroom(childId: string, code: string): Promise<{ classroomName: string }> {
+  return api<{ classroomName: string }>(`/children/${childId}/classroom/join`, {
     method: 'POST',
     body: JSON.stringify({ code }),
   })

@@ -1,10 +1,12 @@
 import { api, ApiError } from './api'
 
+export type ChildSummary = { id: string; name: string; class: number; streak: number; avatarUrl: string | null }
+
 export type ParentAccount = {
   role: 'parent'
   parentName: string
   email: string
-  child: { name: string; class: number; streak: number; avatarUrl: string | null } | null
+  children: ChildSummary[]
 }
 
 export type TeacherAccount = {

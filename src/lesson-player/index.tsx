@@ -7,13 +7,14 @@ import { ApiError } from '../lib/api'
 
 type Props = {
   lesson: Lesson
+  childId: string
   childName: string
   onBack?: () => void
   onDone?: () => void
 }
 
 /** The guided task a child works through for one lesson: a prompt, an optional hint, then a self-check. */
-export default function LessonPlayer({ lesson, childName, onBack, onDone }: Props) {
+export default function LessonPlayer({ lesson, childId, childName, onBack, onDone }: Props) {
   const [showHint, setShowHint] = useState(false)
   const [busy, setBusy] = useState<'attempted' | 'mastered' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -22,7 +23,7 @@ export default function LessonPlayer({ lesson, childName, onBack, onDone }: Prop
     setBusy(mastered ? 'mastered' : 'attempted')
     setError(null)
     try {
-      await completeLesson(lesson.id, mastered)
+      await completeLesson(childId, lesson.id, mastered)
       onDone?.()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Couldn’t save that. Try again.')

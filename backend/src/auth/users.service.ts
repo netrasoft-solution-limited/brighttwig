@@ -20,7 +20,7 @@ export class UsersService {
       }
     }
 
-    const child = await this.prisma.child.findFirst({
+    const children = await this.prisma.child.findMany({
       where: { parentId: userId },
       orderBy: { createdAt: 'asc' },
     })
@@ -28,9 +28,7 @@ export class UsersService {
       role: 'parent' as const,
       parentName: user.parentName,
       email: user.email,
-      child: child
-        ? { name: child.name, class: child.class, streak: child.streak, avatarUrl: child.avatarUrl }
-        : null,
+      children: children.map((c) => ({ id: c.id, name: c.name, class: c.class, streak: c.streak, avatarUrl: c.avatarUrl })),
     }
   }
 }

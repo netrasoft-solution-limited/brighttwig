@@ -20,16 +20,16 @@ export type WeeklyReport = {
   toReview: { id: string; title: string; subject: string }[]
 }
 
-export function getLessons(): Promise<Lesson[]> {
-  return api<Lesson[]>('/lessons/me')
+export function getLessons(childId: string): Promise<Lesson[]> {
+  return api<Lesson[]>(`/children/${childId}/lessons`)
 }
 
-export function getWeeklyReport(): Promise<WeeklyReport> {
-  return api<WeeklyReport>('/reports/weekly')
+export function getWeeklyReport(childId: string): Promise<WeeklyReport> {
+  return api<WeeklyReport>(`/children/${childId}/reports/weekly`)
 }
 
-export function completeLesson(id: string, mastered: boolean): Promise<{ streak: number }> {
-  return api<{ streak: number }>(`/lessons/${id}/complete`, {
+export function completeLesson(childId: string, lessonId: string, mastered: boolean): Promise<{ streak: number }> {
+  return api<{ streak: number }>(`/children/${childId}/lessons/${lessonId}/complete`, {
     method: 'POST',
     body: JSON.stringify({ mastered }),
   })

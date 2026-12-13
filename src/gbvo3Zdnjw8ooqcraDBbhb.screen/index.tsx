@@ -5,19 +5,55 @@ import { Sidebar } from './components/Sidebar'
 import { WeekPanel } from './components/WeekPanel'
 import { TodayList } from './components/TodayList'
 import { IMG } from '../shared/brighttwig/ui'
+import type { ChildSummary } from '../lib/auth'
 
 type Tab = 'home' | 'classes' | 'reports'
 
-type Props = Partial<typeof args> & { onLogout?: () => void; onNavigate?: (tab: Tab) => void; childAvatarUrl?: string | null }
+type Props = Partial<typeof args> & {
+  onLogout?: () => void
+  onNavigate?: (tab: Tab) => void
+  childAvatarUrl?: string | null
+  kids?: ChildSummary[]
+  selectedChildId?: string
+  onSelectChild?: (id: string) => void
+  onAddChild?: () => void
+  onAvatarUploaded?: (childId: string, url: string) => void
+}
 
 export default function Dashboard(props: Props) {
-  const { state, parentName, childName, childClass, streak, onLogout, onNavigate, childAvatarUrl } = { ...args, ...props }
+  const {
+    state,
+    parentName,
+    childName,
+    childClass,
+    streak,
+    onLogout,
+    onNavigate,
+    childAvatarUrl,
+    kids,
+    selectedChildId,
+    onSelectChild,
+    onAddChild,
+    onAvatarUploaded,
+  } = { ...args, ...props }
   const cls = CLASS_INFO[(childClass as number) - 1] ?? CLASS_INFO[2]
   const fresh = state === 'new account'
+  const sidebarKids: ChildSummary[] = kids ?? [
+    { id: 'preview', name: childName, class: childClass as number, streak: streak as number, avatarUrl: childAvatarUrl ?? null },
+  ]
 
   return (
     <div className="flex min-h-full bg-cream font-sans text-navy antialiased lg:h-screen">
-      <Sidebar childName={childName} cls={cls} avatarUrl={childAvatarUrl} active="home" onNavigate={onNavigate} onLogout={onLogout} />
+      <Sidebar
+        kids={sidebarKids}
+        selectedChildId={selectedChildId ?? sidebarKids[0]?.id}
+        onSelectChild={onSelectChild}
+        onAddChild={onAddChild}
+        onAvatarUploaded={onAvatarUploaded}
+        active="home"
+        onNavigate={onNavigate}
+        onLogout={onLogout}
+      />
 
       <main className="min-w-0 flex-1 px-5 pb-28 pt-6 sm:px-8 lg:overflow-y-auto lg:px-10 lg:pb-12 lg:pt-8">
         <header className="flex flex-wrap items-center justify-between gap-4">

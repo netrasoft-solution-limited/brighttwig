@@ -1,11 +1,16 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
+import { ChildrenService } from '../children/children.service'
 import { classroomCode } from '../common/crypto'
+import { utcMidnight } from '../common/dates'
 import { PrismaService } from '../prisma/prisma.service'
 
 @Injectable()
 export class ClassroomService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly children: ChildrenService,
+  ) {}
 
   async createForTeacher(teacherId: string, name: string, classLevel: number) {
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -21,17 +26,13 @@ export class ClassroomService {
     throw new Error('Could not generate a unique classroom code after 5 attempts.')
   }
 
-  /** Links a parent's (first) child to a classroom by its join code. */
-  async join(parentUserId: string, rawCode: string) {
+  /** Links a parent's chosen child to a classroom by its join code. */
+  async join(parentUserId: string, childId: string, rawCode: string) {
     const code = rawCode.trim().toUpperCase()
     const classroom = await this.prisma.classroom.findUnique({ where: { code } })
     if (!classroom) throw new NotFoundException('That code doesn’t match a classroom. Check it and try again.')
 
-    const child = await this.prisma.child.findFirst({
-      where: { parentId: parentUserId },
-      orderBy: { createdAt: 'asc' },
-    })
-    if (!child) throw new NotFoundException('No child on this account yet.')
+    const child = await this.children.assertOwned(parentUserId, childId)
     if (child.class !== classroom.classLevel) {
       throw new ConflictException(
         `This classroom is for Class ${classroom.classLevel}; ${child.name} is in Class ${child.class}.`,
@@ -55,9 +56,7 @@ export class ClassroomService {
       this.prisma.lesson.count({ where: { class: classroom.classLevel } }),
     ])
 
-    const weekStart = new Date()
-    weekStart.setDate(weekStart.getDate() - 6)
-    weekStart.setHours(0, 0, 0, 0)
+    const weekStart = utcMidnight(6)
 
     const roster = children.map((c) => ({
       id: c.id,

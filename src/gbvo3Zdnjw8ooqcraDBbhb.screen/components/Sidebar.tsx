@@ -1,42 +1,103 @@
 import React, { useRef, useState } from 'react'
-import { BarChart3, BookOpen, Camera, Home, Loader2, LogOut, MessageCircle, Settings } from 'lucide-react'
+import { BarChart3, BookOpen, Camera, Home, Loader2, LogOut, MessageCircle, Plus, Settings } from 'lucide-react'
 import { Logo } from '../../shared/brighttwig/ui'
 import { uploadChildAvatar } from '../../lib/upload'
-import type { ClassInfo } from '../index'
+import type { ChildSummary } from '../../lib/auth'
+import { CLASS_INFO } from '../index'
 
 export function Sidebar({
-  childName,
-  cls,
-  avatarUrl,
+  kids,
+  selectedChildId,
+  onSelectChild,
+  onAddChild,
+  onAvatarUploaded,
   active = 'home',
   onNavigate,
   onLogout,
 }: {
-  childName: string
-  cls: ClassInfo
-  avatarUrl?: string | null
+  kids: ChildSummary[]
+  selectedChildId?: string
+  onSelectChild?: (id: string) => void
+  onAddChild?: () => void
+  onAvatarUploaded?: (childId: string, url: string) => void
   active?: 'home' | 'classes' | 'reports'
   onNavigate?: (tab: 'home' | 'classes' | 'reports') => void
   onLogout?: () => void
 }) {
-  const [photo, setPhoto] = useState(avatarUrl ?? null)
-  const [uploading, setUploading] = useState(false)
+  const [uploadingId, setUploadingId] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const uploadTargetId = useRef<string | null>(null)
 
-  const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const pickPhoto = (childId: string) => {
+    uploadTargetId.current = childId
+    fileInput.current?.click()
+  }
+
+  const onFileChosen = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    const childId = uploadTargetId.current
     e.target.value = ''
-    if (!file) return
-    setUploading(true)
+    if (!file || !childId) return
+    setUploadingId(childId)
     try {
-      const { url } = await uploadChildAvatar(file)
-      setPhoto(url)
+      const { url } = await uploadChildAvatar(childId, file)
+      onAvatarUploaded?.(childId, url)
     } catch {
       // The avatar is a nice-to-have; a failed upload just leaves the old photo in place.
     } finally {
-      setUploading(false)
+      setUploadingId(null)
     }
   }
+
+  const childRow = (child: ChildSummary, selected: boolean) => {
+    const cls = CLASS_INFO[child.class - 1] ?? CLASS_INFO[2]
+    return (
+      <div
+        key={child.id}
+        className={`flex items-center gap-3 rounded-2xl p-2 transition-colors duration-150 ${selected ? 'bg-white' : 'hover:bg-white/60'}`}
+      >
+        <button
+          type="button"
+          onClick={() => (selected ? pickPhoto(child.id) : onSelectChild?.(child.id))}
+          disabled={uploadingId === child.id}
+          aria-label={selected ? 'Change photo' : `Switch to ${child.name}`}
+          className="group relative size-10 shrink-0 overflow-hidden rounded-2xl"
+        >
+          {child.avatarUrl ? (
+            <img src={child.avatarUrl} alt="" className="size-full object-cover" />
+          ) : (
+            <span className={`grid size-full place-items-center font-display text-lg font-bold ${cls.bg} ${cls.text}`}>{cls.n}</span>
+          )}
+          {selected && (
+            <span className="absolute inset-0 grid place-items-center bg-navy/0 opacity-0 transition-opacity duration-150 group-hover:bg-navy/50 group-hover:opacity-100">
+              {uploadingId === child.id ? <Loader2 className="size-4 animate-spin text-white" /> : <Camera className="size-4 text-white" />}
+            </span>
+          )}
+        </button>
+        <button type="button" onClick={() => onSelectChild?.(child.id)} className="min-w-0 flex-1 text-left">
+          <p className="truncate text-[14px] font-extrabold">{child.name}</p>
+          <p className="truncate text-[12px] font-bold text-muted">{cls.name}</p>
+        </button>
+      </div>
+    )
+  }
+
+  const switcher = (
+    <div className="rounded-[20px] bg-cream p-2">
+      <p className="px-2 pb-1 pt-1 text-[11px] font-extrabold text-muted">{kids.length > 1 ? 'Learners' : 'Learner'}</p>
+      <div className="space-y-1">{kids.map((c) => childRow(c, c.id === selectedChildId))}</div>
+      <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={onFileChosen} className="hidden" />
+      {kids.length < 3 && (
+        <button
+          onClick={onAddChild}
+          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2 text-[12px] font-extrabold transition-colors duration-150 hover:bg-sun-soft"
+        >
+          <Plus className="size-3.5" strokeWidth={3} /> Add a child
+        </button>
+      )}
+    </div>
+  )
+
   return (
     <>
       {/* Desktop rail */}
@@ -66,33 +127,7 @@ export function Sidebar({
         </nav>
 
         <div className="mt-auto space-y-3">
-          <div className="rounded-[20px] bg-cream p-3">
-            <p className="px-1 text-[11px] font-extrabold text-muted">Learner</p>
-            <div className="mt-2 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => fileInput.current?.click()}
-                disabled={uploading}
-                aria-label="Change photo"
-                className="group relative size-10 shrink-0 overflow-hidden rounded-2xl"
-              >
-                {photo ? (
-                  <img src={photo} alt="" className="size-full object-cover" />
-                ) : (
-                  <span className={`grid size-full place-items-center font-display text-lg font-bold ${cls.bg} ${cls.text}`}>{cls.n}</span>
-                )}
-                <span className="absolute inset-0 grid place-items-center bg-navy/0 opacity-0 transition-opacity duration-150 group-hover:bg-navy/50 group-hover:opacity-100">
-                  {uploading ? <Loader2 className="size-4 animate-spin text-white" /> : <Camera className="size-4 text-white" />}
-                </span>
-              </button>
-              <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="hidden" />
-              <div className="min-w-0">
-                <p className="truncate text-[14px] font-extrabold">{childName}</p>
-                <p className="truncate text-[12px] font-bold text-muted">{cls.name}</p>
-              </div>
-            </div>
-            <button className="mt-3 w-full rounded-full bg-white py-2 text-[12px] font-extrabold transition-colors duration-150 hover:bg-sun-soft">+ Add a child</button>
-          </div>
+          {switcher}
           <button onClick={onLogout} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[14px] font-extrabold text-muted transition-colors duration-150 hover:bg-cream hover:text-navy">
             <LogOut className="size-[18px]" strokeWidth={2.5} /> Log out
           </button>

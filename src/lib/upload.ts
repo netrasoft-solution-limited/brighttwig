@@ -12,8 +12,8 @@ async function upload(path: string, file: File): Promise<{ url: string }> {
   return body as { url: string }
 }
 
-export function uploadChildAvatar(file: File): Promise<{ url: string }> {
-  return upload('/children/me/avatar', file)
+export function uploadChildAvatar(childId: string, file: File): Promise<{ url: string }> {
+  return upload(`/children/${childId}/avatar`, file)
 }
 
 export function uploadClassroomCover(file: File): Promise<{ url: string }> {
