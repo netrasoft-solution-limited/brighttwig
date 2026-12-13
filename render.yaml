@@ -46,3 +46,13 @@ services:
         sync: false
       - key: PUBLITIO_FOLDER_ID
         sync: false
+      # School billing through Paystack. Leave as simulated until a Paystack
+      # secret key is set (no real charges happen in simulated mode).
+      - key: PAYSTACK_MODE
+        value: simulated
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      # Shared secret for the internal /ops screen that sets each school's billing
+      # terms. Leave unset to keep that screen disabled.
+      - key: OPS_API_KEY
+        sync: false

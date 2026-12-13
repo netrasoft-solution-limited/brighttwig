@@ -18,6 +18,22 @@ export class ChildrenService {
     return this.prisma.child.create({ data: { parentId, name, class: classLevel } })
   }
 
+  /** Links a parent to a child a school already enrolled, by the family code the school handed out. */
+  async claim(parentId: string, rawCode: string) {
+    const code = rawCode.trim().toUpperCase()
+    const child = await this.prisma.child.findUnique({ where: { familyCode: code } })
+    if (!child || child.parentId) throw new NotFoundException('That code doesn’t match a child waiting to be claimed.')
+
+    const count = await this.prisma.child.count({ where: { parentId } })
+    if (count >= MAX_CHILDREN) throw new ConflictException(`You can add up to ${MAX_CHILDREN} children.`)
+
+    return this.prisma.child.update({
+      where: { id: child.id },
+      // Clear the code so it can't be reused, e.g. if it leaked before being claimed.
+      data: { parentId, claimedAt: new Date(), familyCode: null },
+    })
+  }
+
   /** Verifies the child belongs to this parent; throws if not (never reveals whether the id exists for someone else). */
   async assertOwned(parentId: string, childId: string) {
     const child = await this.prisma.child.findUnique({ where: { id: childId } })

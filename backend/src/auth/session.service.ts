@@ -13,6 +13,8 @@ export type AuthUser = {
   parentName: string
   email: string
   role: Role
+  /** Set for SCHOOL_ADMIN accounts: which school they administer. */
+  schoolId: string | null
   sessionId: string
 }
 
@@ -70,6 +72,7 @@ export class SessionService {
       parentName: session.user.parentName,
       email: session.user.email,
       role: session.user.role,
+      schoolId: session.user.schoolId,
       sessionId: session.id,
     }
   }

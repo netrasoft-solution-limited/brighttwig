@@ -1,0 +1,418 @@
+import React, { useEffect, useState } from 'react'
+import { Check, Copy, LogOut, Loader2, Plus, School as SchoolIcon } from 'lucide-react'
+
+import { Logo } from '../shared/brighttwig/ui'
+import {
+  createClassroom,
+  enrollChildren,
+  getBillingStatus,
+  getClassroomRoster,
+  getSchoolOverview,
+  inviteTeacher,
+  startCheckout,
+  verifyPayment,
+  type BillingStatus,
+  type EnrolledChild,
+  type SchoolClassroom,
+  type SchoolOverview,
+} from '../lib/schools'
+import { ApiError } from '../lib/api'
+
+type Props = {
+  schoolName: string
+  onLogout?: () => void
+}
+
+const STATUS_LABEL: Record<string, string> = { PENDING: 'Awaiting payment', ACTIVE: 'Active', SUSPENDED: 'Suspended' }
+const STATUS_COLOR: Record<string, string> = {
+  PENDING: 'bg-sun/20 text-[#92650a]',
+  ACTIVE: 'bg-leaf/10 text-leaf',
+  SUSPENDED: 'bg-tomato/10 text-tomato',
+}
+
+const money = (kobo: number) => `₦${(kobo / 100).toLocaleString()}`
+
+export default function SchoolDashboard({ schoolName, onLogout }: Props) {
+  const [overview, setOverview] = useState<SchoolOverview | null>(null)
+  const [billing, setBilling] = useState<BillingStatus | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [checkoutBusy, setCheckoutBusy] = useState(false)
+  const [newClassroomOpen, setNewClassroomOpen] = useState(false)
+
+  const load = () => {
+    Promise.all([getSchoolOverview(), getBillingStatus()])
+      .then(([o, b]) => {
+        setOverview(o)
+        setBilling(b)
+      })
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load your school.'))
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const reference = params.get('billingReturn')
+    if (reference) {
+      verifyPayment(reference)
+        .catch(() => undefined)
+        .finally(() => {
+          window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+          load()
+        })
+    } else {
+      load()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const payNow = async () => {
+    setCheckoutBusy(true)
+    try {
+      const { authorizationUrl, reference } = await startCheckout()
+      if (authorizationUrl.startsWith('simulated://')) {
+        await verifyPayment(reference)
+        load()
+      } else {
+        window.location.href = authorizationUrl
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t start checkout. Try again.')
+    } finally {
+      setCheckoutBusy(false)
+    }
+  }
+
+  const planConfigured = overview && (overview.pricingModel === 'FLAT_SEAT_LIMIT' ? overview.flatPriceKobo : overview.pricePerChildKobo)
+
+  return (
+    <div className="min-h-full bg-cream font-sans text-navy antialiased">
+      <header className="flex items-center justify-between px-5 py-6 sm:px-10">
+        <Logo />
+        <button onClick={onLogout} className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[13px] font-extrabold transition-colors duration-150 hover:bg-sun-soft">
+          <LogOut className="size-3.5" strokeWidth={3} /> Log out
+        </button>
+      </header>
+
+      <main className="mx-auto max-w-[960px] px-5 pb-16 sm:px-10">
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{schoolName}</h1>
+
+        {error && (
+          <div role="alert" className="mt-5 rounded-2xl bg-tomato/10 px-4 py-3 text-[13px] font-bold text-tomato">
+            {error}
+          </div>
+        )}
+
+        {!overview && !error && <p className="mt-6 text-[14px] font-semibold text-muted">Loading…</p>}
+
+        {overview && billing && (
+          <>
+            <section className="mt-6 rounded-[26px] bg-navy p-6 text-white sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className={`inline-block rounded-full px-3 py-1 text-[12px] font-extrabold ${STATUS_COLOR[overview.status]}`}>
+                    {STATUS_LABEL[overview.status]}
+                  </span>
+                  {overview.currentPeriodEnd && (
+                    <p className="mt-2 text-[13px] font-semibold text-white/80">
+                      Covered through {new Date(overview.currentPeriodEnd).toLocaleDateString()}
+                    </p>
+                  )}
+                  {billing.manualOverride && <p className="mt-1 text-[12px] font-bold text-white/60">Activated by BrightTwig.</p>}
+                </div>
+
+                {overview.status !== 'ACTIVE' && (
+                  planConfigured ? (
+                    <button
+                      onClick={payNow}
+                      disabled={checkoutBusy}
+                      className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-sun px-4 py-2.5 text-[13px] font-extrabold text-navy transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+                    >
+                      {checkoutBusy && <Loader2 className="size-3.5 animate-spin" />}
+                      Pay{' '}
+                      {overview.pricingModel === 'FLAT_SEAT_LIMIT'
+                        ? money(overview.flatPriceKobo!)
+                        : `${money(overview.pricePerChildKobo!)}/child`}
+                    </button>
+                  ) : (
+                    <p className="max-w-[260px] text-right text-[13px] font-semibold text-white/80">
+                      Your plan is being set up — we'll be in touch to confirm pricing.
+                    </p>
+                  )
+                )}
+              </div>
+            </section>
+
+            <section className="mt-5 rounded-[26px] bg-white p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-xl font-bold">Classrooms</h2>
+                <button
+                  onClick={() => setNewClassroomOpen((v) => !v)}
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-cream px-3.5 py-2 text-[12px] font-extrabold transition-colors duration-150 hover:bg-sun-soft"
+                >
+                  <Plus className="size-3.5" strokeWidth={3} /> New classroom
+                </button>
+              </div>
+
+              {newClassroomOpen && (
+                <NewClassroomForm
+                  onCreated={() => {
+                    setNewClassroomOpen(false)
+                    load()
+                  }}
+                />
+              )}
+
+              {overview.classrooms.length === 0 ? (
+                <p className="mt-4 text-[14px] font-semibold text-muted">No classrooms yet. Create one to start inviting instructors and enrolling students.</p>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {overview.classrooms.map((c) => (
+                    <ClassroomCard key={c.id} classroom={c} onChanged={load} />
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </main>
+    </div>
+  )
+}
+
+const CLASS_LEVELS = [
+  { level: 1, label: 'Tiny Explorers (5–6)' },
+  { level: 2, label: 'Star Seekers (6–7)' },
+  { level: 3, label: 'Curious Inventors (7–8)' },
+  { level: 4, label: 'Bold Adventurers (8–9)' },
+  { level: 5, label: 'Future Makers (9–10)' },
+]
+
+function NewClassroomForm({ onCreated }: { onCreated: () => void }) {
+  const [classLevel, setClassLevel] = useState(3)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const name = String(new FormData(e.currentTarget).get('name') ?? '').trim()
+    if (!name) return
+    setBusy(true)
+    setError(null)
+    try {
+      await createClassroom({ name, classLevel })
+      onCreated()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t create that classroom.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-4 rounded-2xl bg-cream p-4">
+      <div className="flex flex-wrap gap-3">
+        <input
+          name="name"
+          placeholder="Robotics Term 1"
+          required
+          className="min-w-0 flex-1 rounded-2xl border-2 border-transparent bg-white px-4 py-2.5 text-[14px] font-semibold text-navy outline-none placeholder:text-faded focus:border-navy"
+        />
+        <select
+          value={classLevel}
+          onChange={(e) => setClassLevel(Number(e.target.value))}
+          className="rounded-2xl border-2 border-transparent bg-white px-3 py-2.5 text-[13px] font-bold text-navy outline-none focus:border-navy"
+        >
+          {CLASS_LEVELS.map((c) => (
+            <option key={c.level} value={c.level}>
+              Class {c.level} · {c.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="submit"
+          disabled={busy}
+          className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-navy px-4 py-2.5 text-[13px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+        >
+          {busy && <Loader2 className="size-3.5 animate-spin" />} Create
+        </button>
+      </div>
+      {error && <p className="mt-2 text-[12px] font-bold text-tomato">{error}</p>}
+    </form>
+  )
+}
+
+function ClassroomCard({ classroom, onChanged }: { classroom: SchoolClassroom; onChanged: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [roster, setRoster] = useState<EnrolledChild[] | null>(null)
+  const [newCodes, setNewCodes] = useState<{ name: string; familyCode: string }[] | null>(null)
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteBusy, setInviteBusy] = useState(false)
+  const [inviteSent, setInviteSent] = useState(false)
+  const [names, setNames] = useState('')
+  const [enrollBusy, setEnrollBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadRoster = () => getClassroomRoster(classroom.id).then(setRoster).catch(() => undefined)
+
+  const toggle = () => {
+    setOpen((v) => !v)
+    if (!roster) loadRoster()
+  }
+
+  const sendInvite = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setInviteBusy(true)
+    setError(null)
+    try {
+      await inviteTeacher(classroom.id, inviteEmail.trim())
+      setInviteSent(true)
+      setInviteEmail('')
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t send that invite.')
+    } finally {
+      setInviteBusy(false)
+    }
+  }
+
+  const submitNames = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const list = names.split('\n').map((n) => n.trim()).filter(Boolean)
+    if (!list.length) return
+    setEnrollBusy(true)
+    setError(null)
+    try {
+      const { children } = await enrollChildren(classroom.id, list)
+      setNewCodes(children)
+      setNames('')
+      loadRoster()
+      onChanged()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t enroll those students.')
+    } finally {
+      setEnrollBusy(false)
+    }
+  }
+
+  return (
+    <div className="rounded-2xl bg-cream p-4">
+      <button onClick={toggle} className="flex w-full items-center justify-between gap-3 text-left">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white"><SchoolIcon className="size-4" /></span>
+          <div>
+            <p className="text-[14px] font-extrabold">{classroom.name}</p>
+            <p className="text-[12px] font-bold text-muted">
+              Class {classroom.classLevel} · {classroom.teacherName ?? 'No instructor yet'} · {classroom.childCount} student{classroom.childCount === 1 ? '' : 's'}
+            </p>
+          </div>
+        </div>
+      </button>
+
+      {open && (
+        <div className="mt-4 space-y-4 border-t border-navy/10 pt-4">
+          {error && <p className="text-[12px] font-bold text-tomato">{error}</p>}
+
+          {!classroom.teacherName && (
+            <div>
+              <p className="text-[13px] font-extrabold">Invite an instructor</p>
+              {inviteSent ? (
+                <p className="mt-1 text-[13px] font-semibold text-leaf">Invite sent.</p>
+              ) : (
+                <form onSubmit={sendInvite} className="mt-2 flex flex-wrap gap-2">
+                  <input
+                    type="email"
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                    placeholder="instructor@school.com"
+                    required
+                    className="min-w-0 flex-1 rounded-2xl border-2 border-transparent bg-white px-4 py-2 text-[13px] font-semibold text-navy outline-none placeholder:text-faded focus:border-navy"
+                  />
+                  <button
+                    type="submit"
+                    disabled={inviteBusy}
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-navy px-3.5 py-2 text-[12px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+                  >
+                    {inviteBusy && <Loader2 className="size-3.5 animate-spin" />} Invite
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+          <div>
+            <p className="text-[13px] font-extrabold">Enroll students</p>
+            <form onSubmit={submitNames} className="mt-2 space-y-2">
+              <textarea
+                value={names}
+                onChange={(e) => setNames(e.target.value)}
+                placeholder={'One name per line, e.g.\nAda Lovelace\nGrace Hopper'}
+                rows={3}
+                className="w-full rounded-2xl border-2 border-transparent bg-white px-4 py-2.5 text-[13px] font-semibold text-navy outline-none placeholder:text-faded focus:border-navy"
+              />
+              <button
+                type="submit"
+                disabled={enrollBusy}
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-navy px-3.5 py-2 text-[12px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+              >
+                {enrollBusy && <Loader2 className="size-3.5 animate-spin" />} Enroll
+              </button>
+            </form>
+
+            {newCodes && (
+              <div className="mt-3 rounded-2xl bg-white p-3">
+                <p className="text-[12px] font-bold text-muted">Hand these family codes to parents for home access:</p>
+                <ul className="mt-2 space-y-1">
+                  {newCodes.map((c) => (
+                    <li key={c.familyCode} className="flex items-center justify-between gap-3 text-[13px] font-semibold">
+                      <span>{c.name}</span>
+                      <CodeChip code={c.familyCode} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <p className="text-[13px] font-extrabold">Roster</p>
+            {!roster ? (
+              <p className="mt-2 text-[13px] font-semibold text-muted">Loading…</p>
+            ) : roster.length === 0 ? (
+              <p className="mt-2 text-[13px] font-semibold text-muted">No students enrolled yet.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-navy/5">
+                {roster.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 py-2">
+                    <span className="text-[13px] font-bold">{c.name}</span>
+                    {c.claimed ? (
+                      <span className="rounded-full bg-leaf/10 px-2.5 py-1 text-[11px] font-extrabold text-leaf">Parent linked</span>
+                    ) : c.familyCode ? (
+                      <CodeChip code={c.familyCode} />
+                    ) : (
+                      <span className="text-[11px] font-bold text-muted">—</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CodeChip({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    await navigator.clipboard.writeText(code).catch(() => undefined)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <button
+      onClick={copy}
+      className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-cream px-2.5 py-1 font-extrabold tracking-[0.08em] transition-colors duration-150 hover:bg-sun-soft"
+    >
+      {code} {copied ? <Check className="size-3 text-leaf" strokeWidth={3} /> : <Copy className="size-3" />}
+    </button>
+  )
+}

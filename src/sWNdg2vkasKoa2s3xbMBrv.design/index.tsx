@@ -11,7 +11,20 @@ import TeacherSignUp, { type TeacherSignUpValues } from '../teacher-signup'
 import TeacherDashboard from '../teacher-dashboard'
 import Messages from '../messages'
 import TeacherMessages from '../teacher-messages'
-import { loadAccount, logIn, logOut, signUp, teacherSignUp, type Account, type ChildSummary } from '../lib/auth'
+import SchoolSignUp, { type SchoolSignUpValues } from '../school-signup'
+import SchoolDashboard from '../school-dashboard'
+import TeacherInviteAccept, { type AcceptInviteValues } from '../teacher-invite-accept'
+import {
+  acceptTeacherInvite,
+  loadAccount,
+  logIn,
+  logOut,
+  schoolSignUp,
+  signUp,
+  teacherSignUp,
+  type Account,
+  type ChildSummary,
+} from '../lib/auth'
 
 const LANDING = 'uzPeXPb9EmYeMJ1GCvUWux'
 const SIGN_UP = 'iLk8TBiCCthbFoRepvejnN'
@@ -24,6 +37,12 @@ const TEACHER_SIGN_UP = 'teacher-signup'
 const TEACHER_DASHBOARD = 'teacher-dashboard'
 const MESSAGES = 'messages'
 const TEACHER_MESSAGES = 'teacher-messages'
+const SCHOOL_SIGN_UP = 'school-signup'
+const SCHOOL_DASHBOARD = 'school-dashboard'
+const TEACHER_INVITE_ACCEPT = 'teacher-invite-accept'
+
+/** A teacher-invite email link lands here with `?inviteToken=...`, ahead of any other screen. */
+const inviteTokenFromUrl = () => new URLSearchParams(window.location.search).get('inviteToken')
 
 const TAB_SCREEN = { home: DASHBOARD, classes: CLASSES, reports: WEEKLY_REPORT, messages: MESSAGES } as const
 
@@ -33,7 +52,8 @@ export const viewport = 'web'
 type Props = { start?: string }
 
 export default function Prototype({ start }: Props) {
-  const [screen, setScreen] = useState(() => start ?? LANDING)
+  const [inviteToken] = useState(inviteTokenFromUrl)
+  const [screen, setScreen] = useState(() => (inviteToken ? TEACHER_INVITE_ACCEPT : (start ?? LANDING)))
   const [busy, setBusy] = useState(false)
   const [isNew, setIsNew] = useState(false)
   const [account, setAccount] = useState<Account | null>(null)
@@ -41,9 +61,9 @@ export default function Prototype({ start }: Props) {
   const [messageChild, setMessageChild] = useState<{ id: string; name: string } | null>(null)
   const [signUpError, setSignUpError] = useState<string | null>(null)
   const [logInError, setLogInError] = useState<string | null>(null)
-  const [restoring, setRestoring] = useState(!start)
+  const [restoring, setRestoring] = useState(!start && !inviteToken)
 
-  const screenFor = (acc: Account) => (acc.role === 'teacher' ? TEACHER_DASHBOARD : DASHBOARD)
+  const screenFor = (acc: Account) => (acc.role === 'teacher' ? TEACHER_DASHBOARD : acc.role === 'school_admin' ? SCHOOL_DASHBOARD : DASHBOARD)
 
   const enterAccount = (acc: Account) => {
     setAccount(acc)
@@ -52,7 +72,7 @@ export default function Prototype({ start }: Props) {
   }
 
   useEffect(() => {
-    if (start) return
+    if (start || inviteToken) return
     loadAccount()
       .then((found) => {
         if (found) enterAccount(found)
@@ -87,6 +107,33 @@ export default function Prototype({ start }: Props) {
     setSignUpError(null)
     try {
       const created = await teacherSignUp(values)
+      enterAccount(created)
+    } catch (err) {
+      setSignUpError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleSchoolSignUp = async (values: SchoolSignUpValues) => {
+    setBusy(true)
+    setSignUpError(null)
+    try {
+      const created = await schoolSignUp(values)
+      enterAccount(created)
+    } catch (err) {
+      setSignUpError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleAcceptInvite = async (values: AcceptInviteValues) => {
+    if (!inviteToken) return
+    setBusy(true)
+    setSignUpError(null)
+    try {
+      const created = await acceptTeacherInvite({ token: inviteToken, ...values })
       enterAccount(created)
     } catch (err) {
       setSignUpError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
@@ -154,6 +201,28 @@ export default function Prototype({ start }: Props) {
         onSubmit={handleTeacherSignUp}
         onLogin={() => go(LOG_IN)}
         onHome={() => go(LANDING)}
+        onSchool={() => go(SCHOOL_SIGN_UP)}
+      />
+    )
+  }
+  if (screen === SCHOOL_SIGN_UP) {
+    return (
+      <SchoolSignUp
+        busy={busy}
+        errorMessage={signUpError ?? undefined}
+        onSubmit={handleSchoolSignUp}
+        onLogin={() => go(LOG_IN)}
+        onHome={() => go(LANDING)}
+      />
+    )
+  }
+  if (screen === TEACHER_INVITE_ACCEPT && inviteToken) {
+    return (
+      <TeacherInviteAccept
+        busy={busy}
+        errorMessage={signUpError ?? undefined}
+        onSubmit={handleAcceptInvite}
+        onHome={() => go(LANDING)}
       />
     )
   }
@@ -182,6 +251,9 @@ export default function Prototype({ start }: Props) {
   }
   if (screen === TEACHER_MESSAGES && account?.role === 'teacher' && messageChild) {
     return <TeacherMessages childId={messageChild.id} childName={messageChild.name} onBack={() => go(TEACHER_DASHBOARD)} />
+  }
+  if (screen === SCHOOL_DASHBOARD && account?.role === 'school_admin') {
+    return <SchoolDashboard schoolName={account.school?.name ?? account.name} onLogout={handleLogout} />
   }
 
   if (account?.role === 'parent' && account.children.length > 0) {

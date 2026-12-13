@@ -12,9 +12,10 @@ type Props = {
   onSubmit?: (values: TeacherSignUpValues) => void
   onLogin?: () => void
   onHome?: () => void
+  onSchool?: () => void
 }
 
-export default function TeacherSignUp({ busy, errorMessage, onSubmit, onLogin, onHome }: Props) {
+export default function TeacherSignUp({ busy, errorMessage, onSubmit, onLogin, onHome, onSchool }: Props) {
   const [picked, setPicked] = useState(1)
 
   return (
@@ -97,6 +98,12 @@ export default function TeacherSignUp({ busy, errorMessage, onSubmit, onLogin, o
         Already have an account?{' '}
         <button onClick={onLogin} className="font-extrabold text-navy underline decoration-sun decoration-[3px] underline-offset-4">
           Log in
+        </button>
+      </p>
+      <p className="mt-2 text-center text-[13px] font-bold text-muted">
+        Running a whole school?{' '}
+        <button onClick={onSchool} className="font-extrabold text-navy underline decoration-sky decoration-[3px] underline-offset-4">
+          Set up a school account
         </button>
       </p>
     </AuthShell>

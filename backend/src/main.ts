@@ -18,7 +18,9 @@ export function configureApp(app: INestApplication) {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule)
+  // rawBody: true keeps the raw request bytes around (req.rawBody) alongside JSON parsing,
+  // needed to verify the Paystack webhook's HMAC signature.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true })
   configureApp(app)
   const config = app.get<ConfigService<Env, true>>(ConfigService)
   if (config.get('TRUST_PROXY', { infer: true })) app.set('trust proxy', 1)

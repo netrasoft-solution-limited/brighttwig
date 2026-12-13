@@ -26,6 +26,21 @@ export class ClassroomService {
     throw new Error('Could not generate a unique classroom code after 5 attempts.')
   }
 
+  /** A school creates this one, with no teacher assigned yet — see SchoolsService.inviteTeacher. */
+  async createForSchool(schoolId: string, name: string, classLevel: number) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        return await this.prisma.classroom.create({
+          data: { schoolId, name, classLevel, code: classroomCode() },
+        })
+      } catch (err) {
+        const isCodeClash = err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002'
+        if (!isCodeClash) throw err
+      }
+    }
+    throw new Error('Could not generate a unique classroom code after 5 attempts.')
+  }
+
   /** Links a parent's chosen child to a classroom by its join code. */
   async join(parentUserId: string, childId: string, rawCode: string) {
     const code = rawCode.trim().toUpperCase()

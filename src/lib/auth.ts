@@ -16,7 +16,14 @@ export type TeacherAccount = {
   classroom: { name: string; classLevel: number; code: string; coverPhotoUrl: string | null } | null
 }
 
-export type Account = ParentAccount | TeacherAccount
+export type SchoolAdminAccount = {
+  role: 'school_admin'
+  name: string
+  email: string
+  school: { id: string; name: string; status: 'PENDING' | 'ACTIVE' | 'SUSPENDED'; currentPeriodEnd: string | null } | null
+}
+
+export type Account = ParentAccount | TeacherAccount | SchoolAdminAccount
 
 /** Fetches the signed-in parent's account, or null if signed out. */
 export async function loadAccount(): Promise<Account | null> {
@@ -51,6 +58,27 @@ export async function teacherSignUp(input: {
   classLevel: number
 }): Promise<Account> {
   const { account } = await api<{ account: Account }>('/auth/teacher-signup', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return account
+}
+
+export async function schoolSignUp(input: {
+  schoolName: string
+  adminName: string
+  email: string
+  password: string
+}): Promise<Account> {
+  const { account } = await api<{ account: Account }>('/schools/signup', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return account
+}
+
+export async function acceptTeacherInvite(input: { token: string; name: string; password: string }): Promise<Account> {
+  const { account } = await api<{ account: Account }>('/schools/teacher-invite/accept', {
     method: 'POST',
     body: JSON.stringify(input),
   })

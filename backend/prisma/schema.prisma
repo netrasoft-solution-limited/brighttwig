@@ -12,15 +12,41 @@ datasource db {
 enum Role {
   PARENT
   TEACHER
+  SCHOOL_ADMIN
+}
+
+enum SchoolStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum SchoolPricingModel {
+  FLAT_SEAT_LIMIT
+  PER_CHILD
+}
+
+enum BillingPeriod {
+  MONTHLY
+  TERMLY
+  ANNUAL
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
 }
 
 model User {
   id           String   @id @default(uuid()) @db.Uuid
-  /// The signed-in adult's name — a parent for PARENT accounts, the teacher for TEACHER accounts.
+  /// The signed-in adult's name — a parent for PARENT accounts, the teacher for TEACHER accounts, the admin for SCHOOL_ADMIN accounts.
   parentName   String
   email        String   @unique
   passwordHash String
   role         Role     @default(PARENT)
+  /// Set for SCHOOL_ADMIN accounts: which school they administer.
+  schoolId     String?  @db.Uuid
   createdAt    DateTime @default(now())
 
   children     Child[]
@@ -28,12 +54,18 @@ model User {
   resetCodes   PasswordResetCode[]
   classroom    Classroom?
   sentMessages Message[]
+  school       School?             @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId])
 }
 
 model Child {
   id          String  @id @default(uuid()) @db.Uuid
-  parentId    String  @db.Uuid
+  /// Null until a parent claims this child (either at signup, or via a school-issued family code).
+  parentId    String? @db.Uuid
   classroomId String? @db.Uuid
+  /// Set when this child was enrolled directly by a school, rather than added by a parent.
+  schoolId    String? @db.Uuid
   name        String
   /// 1 (Tiny Explorers) through 5 (Future Makers).
   class     Int
@@ -44,18 +76,27 @@ model Child {
   avatarProvider   String?
   avatarProviderId String?
 
-  parent      User               @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  /// Short code a parent enters to claim a school-enrolled child; cleared once claimed.
+  familyCode String?   @unique
+  claimedAt  DateTime?
+
+  parent      User?              @relation(fields: [parentId], references: [id], onDelete: SetNull)
   classroom   Classroom?         @relation(fields: [classroomId], references: [id], onDelete: SetNull)
+  school      School?            @relation(fields: [schoolId], references: [id], onDelete: SetNull)
   completions LessonCompletion[]
   messages    Message[]
 
   @@index([parentId])
   @@index([classroomId])
+  @@index([schoolId])
 }
 
 model Classroom {
   id        String   @id @default(uuid()) @db.Uuid
-  teacherId String   @unique @db.Uuid
+  /// Null until a school admin invites and that invite is accepted.
+  teacherId String?  @unique @db.Uuid
+  /// Set when this classroom belongs to a school rather than a standalone teacher.
+  schoolId  String?  @db.Uuid
   name      String
   /// 1 (Tiny Explorers) through 5 (Future Makers) — every child in the classroom is this class.
   classLevel Int
@@ -67,8 +108,67 @@ model Classroom {
   coverPhotoProvider   String?
   coverPhotoProviderId String?
 
-  teacher  User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  teacher  User?   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  school   School? @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   children Child[]
+  invites  TeacherInvite[]
+
+  @@index([schoolId])
+}
+
+model School {
+  id             String             @id @default(uuid()) @db.Uuid
+  name           String
+  contactEmail   String
+  status         SchoolStatus       @default(PENDING)
+  pricingModel   SchoolPricingModel @default(FLAT_SEAT_LIMIT)
+  seatLimit      Int?
+  flatPriceKobo  Int?
+  pricePerChildKobo Int?
+  billingPeriod  BillingPeriod      @default(TERMLY)
+  currentPeriodEnd DateTime?
+  /// Set true when an admin activates this school outside the payment flow (e.g. an invoiced deal).
+  manualOverride Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+
+  admins     User[]
+  classrooms Classroom[]
+  children   Child[]
+  invites    TeacherInvite[]
+  payments   Payment[]
+}
+
+model TeacherInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  schoolId    String    @db.Uuid
+  classroomId String    @db.Uuid
+  email       String
+  /// SHA-256 of the invite token; the token itself is never stored.
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([classroomId])
+}
+
+model Payment {
+  id          String        @id @default(uuid()) @db.Uuid
+  schoolId    String        @db.Uuid
+  /// Paystack transaction reference.
+  reference   String        @unique
+  amountKobo  Int
+  status      PaymentStatus @default(PENDING)
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
 }
 
 model Lesson {

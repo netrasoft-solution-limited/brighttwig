@@ -20,6 +20,11 @@ export type Env = {
   /** Optional Publitio folder id to keep BrightTwig's files together. */
   PUBLITIO_FOLDER_ID: string
   UPLOAD_DIR: string
+  /** `simulated` logs what would be sent and marks it paid immediately, for local dev without a Paystack account. */
+  PAYSTACK_MODE: 'simulated' | 'live'
+  PAYSTACK_SECRET_KEY: string
+  /** Shared secret for the internal ops screen that sets each school's billing terms. Empty disables it entirely. */
+  OPS_API_KEY: string
 }
 
 function required(name: string, value: string | undefined): string {
@@ -46,5 +51,8 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     PUBLITIO_API_SECRET: (raw.PUBLITIO_API_SECRET as string) ?? '',
     PUBLITIO_FOLDER_ID: (raw.PUBLITIO_FOLDER_ID as string) ?? '',
     UPLOAD_DIR: (raw.UPLOAD_DIR as string) ?? 'uploads',
+    PAYSTACK_MODE: (raw.PAYSTACK_MODE as Env['PAYSTACK_MODE']) ?? 'simulated',
+    PAYSTACK_SECRET_KEY: (raw.PAYSTACK_SECRET_KEY as string) ?? '',
+    OPS_API_KEY: (raw.OPS_API_KEY as string) ?? '',
   }
 }

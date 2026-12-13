@@ -16,7 +16,11 @@ export class MessagesService {
   }
 
   /** Never reveals whether a child exists to someone who isn't a party to it. */
-  private assertAccess(child: { parentId: string; classroom: { teacherId: string } | null }, userId: string, role: Role) {
+  private assertAccess(
+    child: { parentId: string | null; classroom: { teacherId: string | null } | null },
+    userId: string,
+    role: Role,
+  ) {
     const ok = (role === 'PARENT' && child.parentId === userId) || (role === 'TEACHER' && child.classroom?.teacherId === userId)
     if (!ok) throw new NotFoundException('Child not found.')
   }
@@ -25,7 +29,10 @@ export class MessagesService {
     const child = await this.childWithParties(childId)
     this.assertAccess(child, userId, role)
 
-    if (!child.classroom) {
+    // A thread needs both a classroom (for the teacher) and a claimed parent — a school-enrolled
+    // child with no parent yet, or one not in a classroom, has nobody on the other end to message.
+    const otherPartyName = role === 'PARENT' ? (child.classroom?.teacher?.parentName ?? null) : (child.parent?.parentName ?? null)
+    if (!otherPartyName) {
       return { linked: false as const, childName: child.name, otherPartyName: null, messages: [] }
     }
 
@@ -38,7 +45,7 @@ export class MessagesService {
     return {
       linked: true as const,
       childName: child.name,
-      otherPartyName: role === 'PARENT' ? child.classroom.teacher.parentName : child.parent.parentName,
+      otherPartyName,
       messages: messages.map((m) => ({ id: m.id, text: m.body, fromMe: m.senderId === userId, createdAt: m.createdAt.toISOString() })),
     }
   }
@@ -46,7 +53,8 @@ export class MessagesService {
   async send(userId: string, role: Role, childId: string, text: string) {
     const child = await this.childWithParties(childId)
     this.assertAccess(child, userId, role)
-    if (!child.classroom) throw new ForbiddenException('This child isn’t linked to a classroom yet.')
+    const hasOtherParty = role === 'PARENT' ? !!child.classroom?.teacher : !!child.parent
+    if (!hasOtherParty) throw new ForbiddenException('There’s no one to message for this child yet.')
 
     const message = await this.prisma.message.create({ data: { childId, senderId: userId, body: text } })
     return { id: message.id, text: message.body, fromMe: true, createdAt: message.createdAt.toISOString() }

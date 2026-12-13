@@ -26,6 +26,7 @@ export default defineConfig({
         "log-in": resolve(root, 'pages/log-in/index.html'),
         "sign-up": resolve(root, 'pages/sign-up/index.html'),
         "privacy": resolve(root, 'pages/privacy/index.html'),
+        "ops": resolve(root, 'pages/ops/index.html'),
       },
     },
   },

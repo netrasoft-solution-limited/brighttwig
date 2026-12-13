@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 
 const scrypt = promisify(scryptCb) as (
@@ -20,6 +20,11 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'
 
 /** e.g. "K7Q2P9": a classroom join code, short enough to read aloud or write on a board. */
 export const classroomCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
+
+/** e.g. "K7Q2P9WX": a per-child code a school hands to a parent, so they can claim that child from home. */
+export const familyCode = () => Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
+
+export const hmacSha512Hex = (secret: string, payload: string) => createHmac('sha512', secret).update(payload).digest('hex')
 
 export function safeEqual(a: string, b: string): boolean {
   const x = Buffer.from(a)

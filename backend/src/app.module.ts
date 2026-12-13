@@ -7,7 +7,10 @@ import { validateEnv } from './config/env'
 import { HealthController } from './health/health.controller'
 import { LessonsModule } from './lessons/lessons.controller'
 import { MessagesModule } from './messages/messages.controller'
+import { OpsModule } from './ops/ops.controller'
+import { PaymentsModule } from './payments/payments.controller'
 import { PrismaModule } from './prisma/prisma.service'
+import { SchoolsModule } from './schools/schools.controller'
 import { StorageModule } from './storage/storage.controller'
 
 @Module({
@@ -20,6 +23,9 @@ import { StorageModule } from './storage/storage.controller'
     ClassroomModule,
     StorageModule,
     MessagesModule,
+    SchoolsModule,
+    PaymentsModule,
+    OpsModule,
   ],
   controllers: [HealthController],
 })

@@ -8,6 +8,18 @@ export class UsersService {
   async accountFor(userId: string) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } })
 
+    if (user.role === 'SCHOOL_ADMIN') {
+      const school = user.schoolId ? await this.prisma.school.findUnique({ where: { id: user.schoolId } }) : null
+      return {
+        role: 'school_admin' as const,
+        name: user.parentName,
+        email: user.email,
+        school: school
+          ? { id: school.id, name: school.name, status: school.status, currentPeriodEnd: school.currentPeriodEnd?.toISOString() ?? null }
+          : null,
+      }
+    }
+
     if (user.role === 'TEACHER') {
       const classroom = await this.prisma.classroom.findUnique({ where: { teacherId: userId } })
       return {
