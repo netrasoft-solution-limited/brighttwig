@@ -9,13 +9,13 @@ export function Classes() {
       <div className="mx-auto max-w-[1200px]">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Tag icon={<Sprout className="size-4 text-leaf" />}>Five colour worlds</Tag>
+            <Tag icon={<Sprout className="size-4 text-leaf" />}>Five tech stages</Tag>
             <h2 className="mt-5 font-display text-4xl font-bold tracking-tight sm:text-5xl">
               A class that grows <Underline>with them</Underline>
             </h2>
           </div>
           <p className="max-w-[340px] text-[15px] font-semibold leading-relaxed text-muted">
-            Each class has its own colour, characters and pace, so a Class 1 explorer and a Class 5 maker both feel right at home.
+            Starts with the pattern and logic skills every coder needs, then builds up to real coding and Arduino projects by Class 3.
           </p>
         </div>
 
@@ -68,9 +68,9 @@ function ClassBadge({ n, color }: { n: number; color: string }) {
 }
 
 const CLASSES = [
-  { name: 'Tiny Explorers', meta: 'Ages 5–6 · 15 min a day', topics: ['Letter sounds', 'Counting to 100', 'Shapes & colours'], img: IMG.focus, bg: 'bg-tomato', text: 'text-white', badgeText: 'text-tomato', chip: 'bg-white text-tomato' },
-  { name: 'Star Seekers', meta: 'Ages 6–7 · 20 min a day', topics: ['Story reading', 'Add & subtract', 'Plants & animals'], img: IMG.blocks, bg: 'bg-sun', text: 'text-navy', badgeText: 'text-[#e5a800]', chip: 'bg-navy text-white' },
-  { name: 'Curious Inventors', meta: 'Ages 7–8 · 25 min a day', topics: ['Times tables', 'Simple machines', 'First coding'], img: IMG.hero, bg: 'bg-leaf', text: 'text-white', badgeText: 'text-leaf', chip: 'bg-white text-leaf' },
-  { name: 'Bold Adventurers', meta: 'Ages 8–9 · 30 min a day', topics: ['Fractions', 'Our solar system', 'Maps & places'], img: IMG.girl, bg: 'bg-sky', text: 'text-white', badgeText: 'text-sky', chip: 'bg-white text-sky' },
-  { name: 'Future Makers', meta: 'Ages 9–10 · 35 min a day', topics: ['Decimals & data', 'Build a game', 'Public speaking'], img: IMG.mentor, bg: 'bg-navy', text: 'text-white', badgeText: 'text-sun', chip: 'bg-white text-navy' },
+  { name: 'Tiny Explorers', meta: 'Ages 5–6 · 15 min a day', topics: ['Shapes & patterns', 'Counting to 100', 'Colours'], img: IMG.focus, bg: 'bg-tomato', text: 'text-white', badgeText: 'text-tomato', chip: 'bg-white text-tomato' },
+  { name: 'Star Seekers', meta: 'Ages 6–7 · 20 min a day', topics: ['Add & subtract', 'Story reading', 'Plants & animals'], img: IMG.blocks, bg: 'bg-sun', text: 'text-navy', badgeText: 'text-[#e5a800]', chip: 'bg-navy text-white' },
+  { name: 'Curious Inventors', meta: 'Ages 7–8 · 25 min a day', topics: ['Intro to coding', 'Meet your Arduino', 'Blink an LED'], img: IMG.hero, bg: 'bg-leaf', text: 'text-white', badgeText: 'text-leaf', chip: 'bg-white text-leaf' },
+  { name: 'Bold Adventurers', meta: 'Ages 8–9 · 30 min a day', topics: ['Loops', 'Button-controlled light', 'Traffic light project'], img: IMG.girl, bg: 'bg-sky', text: 'text-white', badgeText: 'text-sky', chip: 'bg-white text-sky' },
+  { name: 'Future Makers', meta: 'Ages 9–10 · 35 min a day', topics: ['Variables', 'Reading a sensor', 'Build a simple alarm'], img: IMG.mentor, bg: 'bg-navy', text: 'text-white', badgeText: 'text-sun', chip: 'bg-white text-navy' },
 ]
