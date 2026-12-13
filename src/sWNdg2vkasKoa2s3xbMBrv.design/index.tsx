@@ -9,6 +9,8 @@ import WeeklyReport from '../weekly-report'
 import AddChild from '../add-child'
 import TeacherSignUp, { type TeacherSignUpValues } from '../teacher-signup'
 import TeacherDashboard from '../teacher-dashboard'
+import Messages from '../messages'
+import TeacherMessages from '../teacher-messages'
 import { loadAccount, logIn, logOut, signUp, teacherSignUp, type Account, type ChildSummary } from '../lib/auth'
 
 const LANDING = 'uzPeXPb9EmYeMJ1GCvUWux'
@@ -20,8 +22,10 @@ const WEEKLY_REPORT = 'weekly-report'
 const ADD_CHILD = 'add-child'
 const TEACHER_SIGN_UP = 'teacher-signup'
 const TEACHER_DASHBOARD = 'teacher-dashboard'
+const MESSAGES = 'messages'
+const TEACHER_MESSAGES = 'teacher-messages'
 
-const TAB_SCREEN = { home: DASHBOARD, classes: CLASSES, reports: WEEKLY_REPORT } as const
+const TAB_SCREEN = { home: DASHBOARD, classes: CLASSES, reports: WEEKLY_REPORT, messages: MESSAGES } as const
 
 /** The size every frame draws at, unless one exports its own. */
 export const viewport = 'web'
@@ -34,6 +38,7 @@ export default function Prototype({ start }: Props) {
   const [isNew, setIsNew] = useState(false)
   const [account, setAccount] = useState<Account | null>(null)
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
+  const [messageChild, setMessageChild] = useState<{ id: string; name: string } | null>(null)
   const [signUpError, setSignUpError] = useState<string | null>(null)
   const [logInError, setLogInError] = useState<string | null>(null)
   const [restoring, setRestoring] = useState(!start)
@@ -164,7 +169,19 @@ export default function Prototype({ start }: Props) {
     )
   }
   if (screen === TEACHER_DASHBOARD && account?.role === 'teacher') {
-    return <TeacherDashboard teacherName={account.name} onLogout={handleLogout} />
+    return (
+      <TeacherDashboard
+        teacherName={account.name}
+        onLogout={handleLogout}
+        onMessageChild={(id, name) => {
+          setMessageChild({ id, name })
+          go(TEACHER_MESSAGES)
+        }}
+      />
+    )
+  }
+  if (screen === TEACHER_MESSAGES && account?.role === 'teacher' && messageChild) {
+    return <TeacherMessages childId={messageChild.id} childName={messageChild.name} onBack={() => go(TEACHER_DASHBOARD)} />
   }
 
   if (account?.role === 'parent' && account.children.length > 0) {
@@ -212,6 +229,20 @@ export default function Prototype({ start }: Props) {
           childId={child.id}
           childName={child.name}
           childClass={child.class}
+          kids={account.children}
+          onNavigate={goTab}
+          onSelectChild={setSelectedChildId}
+          onAddChild={() => go(ADD_CHILD)}
+          onAvatarUploaded={handleAvatarUploaded}
+          onLogout={handleLogout}
+        />
+      )
+    }
+    if (screen === MESSAGES) {
+      return (
+        <Messages
+          childId={child.id}
+          childName={child.name}
           kids={account.children}
           onNavigate={goTab}
           onSelectChild={setSelectedChildId}

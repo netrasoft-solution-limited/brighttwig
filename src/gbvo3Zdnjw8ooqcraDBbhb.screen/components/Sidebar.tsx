@@ -1,9 +1,12 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { BarChart3, BookOpen, Camera, Home, Loader2, LogOut, MessageCircle, Plus, Settings } from 'lucide-react'
 import { Logo } from '../../shared/brighttwig/ui'
 import { uploadChildAvatar } from '../../lib/upload'
+import { getUnreadCount } from '../../lib/messages'
 import type { ChildSummary } from '../../lib/auth'
 import { CLASS_INFO } from '../index'
+
+type Tab = 'home' | 'classes' | 'reports' | 'messages'
 
 export function Sidebar({
   kids,
@@ -14,19 +17,27 @@ export function Sidebar({
   active = 'home',
   onNavigate,
   onLogout,
+  refreshUnreadKey,
 }: {
   kids: ChildSummary[]
   selectedChildId?: string
   onSelectChild?: (id: string) => void
   onAddChild?: () => void
   onAvatarUploaded?: (childId: string, url: string) => void
-  active?: 'home' | 'classes' | 'reports'
-  onNavigate?: (tab: 'home' | 'classes' | 'reports') => void
+  active?: Tab
+  onNavigate?: (tab: Tab) => void
   onLogout?: () => void
+  /** Bump this after a thread is marked read so the badge clears without waiting for a tab change. */
+  refreshUnreadKey?: number
 }) {
   const [uploadingId, setUploadingId] = useState<string | null>(null)
+  const [unread, setUnread] = useState(0)
   const fileInput = useRef<HTMLInputElement>(null)
   const uploadTargetId = useRef<string | null>(null)
+
+  useEffect(() => {
+    getUnreadCount().then(setUnread).catch(() => undefined)
+  }, [active, refreshUnreadKey])
 
   const pickPhoto = (childId: string) => {
     uploadTargetId.current = childId
@@ -111,7 +122,9 @@ export function Sidebar({
               <>
                 <Icon className="size-[18px]" strokeWidth={2.5} />
                 {label}
-                {label === 'Messages' && <span className="ml-auto rounded-full bg-tomato px-1.5 text-[11px] text-white">1</span>}
+                {label === 'Messages' && unread > 0 && (
+                  <span className="ml-auto rounded-full bg-tomato px-1.5 text-[11px] text-white">{unread}</span>
+                )}
               </>
             )
             return tab ? (
@@ -154,10 +167,10 @@ export function Sidebar({
   )
 }
 
-const NAV: { icon: typeof Home; label: string; tab?: 'home' | 'classes' | 'reports' }[] = [
+const NAV: { icon: typeof Home; label: string; tab?: Tab }[] = [
   { icon: Home, label: 'Home', tab: 'home' },
   { icon: BookOpen, label: 'Classes', tab: 'classes' },
   { icon: BarChart3, label: 'Reports', tab: 'reports' },
-  { icon: MessageCircle, label: 'Messages' },
+  { icon: MessageCircle, label: 'Messages', tab: 'messages' },
   { icon: Settings, label: 'Settings' },
 ]

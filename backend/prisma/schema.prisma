@@ -23,10 +23,11 @@ model User {
   role         Role     @default(PARENT)
   createdAt    DateTime @default(now())
 
-  children   Child[]
-  sessions   Session[]
-  resetCodes PasswordResetCode[]
-  classroom  Classroom?
+  children     Child[]
+  sessions     Session[]
+  resetCodes   PasswordResetCode[]
+  classroom    Classroom?
+  sentMessages Message[]
 }
 
 model Child {
@@ -46,6 +47,7 @@ model Child {
   parent      User               @relation(fields: [parentId], references: [id], onDelete: Cascade)
   classroom   Classroom?         @relation(fields: [classroomId], references: [id], onDelete: SetNull)
   completions LessonCompletion[]
+  messages    Message[]
 
   @@index([parentId])
   @@index([classroomId])
@@ -101,6 +103,23 @@ model LessonCompletion {
 
   @@unique([childId, lessonId])
   @@index([childId])
+}
+
+model Message {
+  id        String    @id @default(uuid()) @db.Uuid
+  /// The thread is per child: between that child's parent and their classroom's teacher.
+  childId   String    @db.Uuid
+  senderId  String    @db.Uuid
+  body      String
+  createdAt DateTime  @default(now())
+  /// Set when the other party has seen it.
+  readAt    DateTime?
+
+  child  Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  sender User  @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([childId])
+  @@index([senderId])
 }
 
 model Session {

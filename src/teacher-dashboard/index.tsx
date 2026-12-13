@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Camera, Check, Copy, Flame, LogOut, TriangleAlert } from 'lucide-react'
+import { Camera, Check, Copy, Flame, LogOut, MessageCircle, TriangleAlert } from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import { getRoster, type Roster } from '../lib/classroom'
@@ -9,9 +9,10 @@ import { ApiError } from '../lib/api'
 type Props = {
   teacherName: string
   onLogout?: () => void
+  onMessageChild?: (childId: string, childName: string) => void
 }
 
-export default function TeacherDashboard({ teacherName, onLogout }: Props) {
+export default function TeacherDashboard({ teacherName, onLogout, onMessageChild }: Props) {
   const [roster, setRoster] = useState<Roster | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -137,13 +138,21 @@ export default function TeacherDashboard({ teacherName, onLogout }: Props) {
                           </p>
                         </div>
                       </div>
-                      {c.needsSupport ? (
-                        <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-tomato/10 px-3 py-1.5 text-[12px] font-extrabold text-tomato">
-                          <TriangleAlert className="size-3.5" /> No activity this week
-                        </span>
-                      ) : (
-                        <span className="whitespace-nowrap rounded-full bg-leaf/10 px-3 py-1.5 text-[12px] font-extrabold text-leaf">On track</span>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {c.needsSupport ? (
+                          <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-tomato/10 px-3 py-1.5 text-[12px] font-extrabold text-tomato">
+                            <TriangleAlert className="size-3.5" /> No activity this week
+                          </span>
+                        ) : (
+                          <span className="whitespace-nowrap rounded-full bg-leaf/10 px-3 py-1.5 text-[12px] font-extrabold text-leaf">On track</span>
+                        )}
+                        <button
+                          onClick={() => onMessageChild?.(c.id, c.name)}
+                          className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-cream px-3 py-1.5 text-[12px] font-extrabold transition-colors duration-150 hover:bg-sun-soft"
+                        >
+                          <MessageCircle className="size-3.5" /> Message
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>

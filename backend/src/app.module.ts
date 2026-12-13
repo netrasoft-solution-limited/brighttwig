@@ -6,6 +6,7 @@ import { ClassroomModule } from './classroom/classroom.controller'
 import { validateEnv } from './config/env'
 import { HealthController } from './health/health.controller'
 import { LessonsModule } from './lessons/lessons.controller'
+import { MessagesModule } from './messages/messages.controller'
 import { PrismaModule } from './prisma/prisma.service'
 import { StorageModule } from './storage/storage.controller'
 
@@ -18,6 +19,7 @@ import { StorageModule } from './storage/storage.controller'
     LessonsModule,
     ClassroomModule,
     StorageModule,
+    MessagesModule,
   ],
   controllers: [HealthController],
 })

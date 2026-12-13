@@ -7,7 +7,7 @@ import { TodayList } from './components/TodayList'
 import { IMG } from '../shared/brighttwig/ui'
 import type { ChildSummary } from '../lib/auth'
 
-type Tab = 'home' | 'classes' | 'reports'
+type Tab = 'home' | 'classes' | 'reports' | 'messages'
 
 type Props = Partial<typeof args> & {
   onLogout?: () => void
@@ -111,7 +111,12 @@ export default function Dashboard(props: Props) {
                   ? `Hi ${parentName}! I'm so excited to meet ${childName}. Our first check-in is booked for Monday at 4pm.`
                   : `“Great teamwork today, ${childName}! He explained his tower plan to the group before building. Try asking him why the wide base worked.”`}
               </p>
-              <button className="mt-4 text-[13px] font-extrabold underline decoration-leaf decoration-[3px] underline-offset-4">Reply to Ms. Rivera</button>
+              <button
+                onClick={() => onNavigate?.('messages')}
+                className="mt-4 text-[13px] font-extrabold underline decoration-leaf decoration-[3px] underline-offset-4"
+              >
+                Reply to Ms. Rivera
+              </button>
             </section>
           </div>
         </div>

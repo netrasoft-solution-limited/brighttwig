@@ -7,7 +7,7 @@ import { completeLesson, getWeeklyReport, type WeeklyReport as Report } from '..
 import { ApiError } from '../lib/api'
 import type { ChildSummary } from '../lib/auth'
 
-type Tab = 'home' | 'classes' | 'reports'
+type Tab = 'home' | 'classes' | 'reports' | 'messages'
 
 type Props = {
   childId: string

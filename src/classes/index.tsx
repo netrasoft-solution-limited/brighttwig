@@ -9,7 +9,7 @@ import { getLessons, type Lesson } from '../lib/lessons'
 import { ApiError } from '../lib/api'
 import type { ChildSummary } from '../lib/auth'
 
-type Tab = 'home' | 'classes' | 'reports'
+type Tab = 'home' | 'classes' | 'reports' | 'messages'
 
 type Props = {
   childId: string
