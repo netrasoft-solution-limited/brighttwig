@@ -2,11 +2,11 @@ import React from 'react'
 import { ArrowUpRight } from 'lucide-react'
 
 export const IMG = {
-  hero: 'https://cdn.magicpatterns.com/patterns/generated-images/c581eb4e-5d73-48f4-ab5b-4f944e700ecc.jpg',
-  blocks: 'https://cdn.magicpatterns.com/patterns/generated-images/3b6ff297-7a6b-43c6-955b-80acb7fcd3b8.jpg',
-  mentor: 'https://cdn.magicpatterns.com/patterns/generated-images/078ecda0-7657-4bbf-b665-fad1e19b1ca1.jpg',
-  girl: 'https://cdn.magicpatterns.com/patterns/generated-images/4f9621e6-9483-4eec-a203-3b834f7dd047.jpg',
-  focus: 'https://cdn.magicpatterns.com/patterns/generated-images/f4b0c3e0-c723-41f5-8a2b-0509a03570b0.jpg',
+  hero: 'https://wakatrade.publit.io/file/brighttwig-hero.jpg',
+  blocks: 'https://wakatrade.publit.io/file/brighttwig-blocks.jpg',
+  mentor: 'https://wakatrade.publit.io/file/brighttwig-mentor.jpg',
+  girl: 'https://wakatrade.publit.io/file/brighttwig-girl.jpg',
+  focus: 'https://wakatrade.publit.io/file/brighttwig-focus.jpg',
 }
 
 /** Row of round bumps that sits on the top edge of a section, in that section's colour. */

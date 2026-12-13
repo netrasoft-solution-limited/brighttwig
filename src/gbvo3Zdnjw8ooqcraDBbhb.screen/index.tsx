@@ -4,6 +4,7 @@ import { Bell, Flame, Play, Rocket, Sparkles } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
 import { WeekPanel } from './components/WeekPanel'
 import { TodayList } from './components/TodayList'
+import { IMG } from '../shared/brighttwig/ui'
 
 type Tab = 'home' | 'classes' | 'reports'
 
@@ -63,7 +64,7 @@ export default function Dashboard(props: Props) {
 
             <section className="rounded-[26px] bg-mint p-6">
               <div className="flex items-center gap-3">
-                <img src="https://cdn.magicpatterns.com/patterns/generated-images/078ecda0-7657-4bbf-b665-fad1e19b1ca1.jpg" alt="" className="size-11 rounded-2xl object-cover object-[30%_30%]" />
+                <img src={IMG.mentor} alt="" className="size-11 rounded-2xl object-cover object-[30%_30%]" />
                 <div>
                   <p className="text-[14px] font-extrabold">Ms. Rivera</p>
                   <p className="text-[12px] font-bold text-muted">{childName}’s mentor · {fresh ? 'just now' : '2h ago'}</p>
