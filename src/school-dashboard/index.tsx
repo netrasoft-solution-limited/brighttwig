@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Calendar, Check, Copy, LogOut, Loader2, Plus, School as SchoolIcon } from 'lucide-react'
+import { Calendar, Check, Copy, Download, FileText, LogOut, Loader2, Plus, School as SchoolIcon } from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import {
@@ -18,6 +18,7 @@ import {
   type SchoolOverview,
 } from '../lib/schools'
 import { minutesToClock, DAY_NAMES, type TimetableSlot } from '../lib/timetable'
+import { checkoutInvoice, getInvoices, invoiceReceiptUrl, subscriptionReceiptUrl, type Invoice } from '../lib/finance'
 import { ApiError } from '../lib/api'
 
 type Props = {
@@ -37,15 +38,17 @@ const money = (kobo: number) => `₦${(kobo / 100).toLocaleString()}`
 export default function SchoolDashboard({ schoolName, onLogout }: Props) {
   const [overview, setOverview] = useState<SchoolOverview | null>(null)
   const [billing, setBilling] = useState<BillingStatus | null>(null)
+  const [invoices, setInvoices] = useState<Invoice[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [checkoutBusy, setCheckoutBusy] = useState(false)
   const [newClassroomOpen, setNewClassroomOpen] = useState(false)
 
   const load = () => {
-    Promise.all([getSchoolOverview(), getBillingStatus()])
-      .then(([o, b]) => {
+    Promise.all([getSchoolOverview(), getBillingStatus(), getInvoices()])
+      .then(([o, b, i]) => {
         setOverview(o)
         setBilling(b)
+        setInvoices(i)
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load your school.'))
   }
@@ -141,7 +144,27 @@ export default function SchoolDashboard({ schoolName, onLogout }: Props) {
                   )
                 )}
               </div>
+
+              {billing.payments.filter((p) => p.status === 'SUCCESS' || p.status === 'REFUNDED').length > 0 && (
+                <ul className="mt-5 space-y-2 border-t border-white/10 pt-4">
+                  {billing.payments
+                    .filter((p) => p.status === 'SUCCESS' || p.status === 'REFUNDED')
+                    .map((p) => (
+                      <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold text-white/80">
+                        <span>
+                          {p.paidAt && new Date(p.paidAt).toLocaleDateString()} · {money(p.amountKobo)}
+                          {p.status === 'REFUNDED' && ` · refunded ${money(p.refundedAmountKobo ?? 0)}`}
+                        </span>
+                        <a href={subscriptionReceiptUrl(p.reference)} className="flex items-center gap-1 whitespace-nowrap rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-extrabold text-white backdrop-blur-sm transition-colors duration-150 hover:bg-white/25">
+                          <Download className="size-3" /> Receipt
+                        </a>
+                      </li>
+                    ))}
+                </ul>
+              )}
             </section>
+
+            {invoices && invoices.length > 0 && <InvoicesSection invoices={invoices} />}
 
             <section className="mt-5 rounded-[26px] bg-white p-6">
               <div className="flex items-center justify-between">
@@ -239,6 +262,76 @@ function NewClassroomForm({ onCreated }: { onCreated: () => void }) {
       </div>
       {error && <p className="mt-2 text-[12px] font-bold text-tomato">{error}</p>}
     </form>
+  )
+}
+
+const INVOICE_STATUS_COLOR: Record<string, string> = {
+  UNPAID: 'bg-sun/20 text-[#92650a]',
+  PAID: 'bg-leaf/10 text-leaf',
+  VOID: 'bg-cream text-muted',
+}
+
+function InvoicesSection({ invoices }: { invoices: Invoice[] }) {
+  const [payingId, setPayingId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const pay = async (invoiceId: string) => {
+    setPayingId(invoiceId)
+    setError(null)
+    try {
+      const { authorizationUrl, reference } = await checkoutInvoice(invoiceId)
+      if (authorizationUrl.startsWith('simulated://')) {
+        await verifyPayment(reference)
+        window.location.reload()
+      } else {
+        window.location.href = authorizationUrl
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t start checkout. Try again.')
+      setPayingId(null)
+    }
+  }
+
+  return (
+    <section className="mt-5 rounded-[26px] bg-white p-6">
+      <h2 className="font-display text-xl font-bold">Invoices</h2>
+      {error && <p className="mt-2 text-[12px] font-bold text-tomato">{error}</p>}
+      <ul className="mt-4 space-y-3">
+        {invoices.map((inv) => (
+          <li key={inv.id} className="rounded-2xl bg-cream p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white"><FileText className="size-4" /></span>
+                <div>
+                  <p className="text-[14px] font-extrabold">{inv.title}</p>
+                  <p className="text-[12px] font-bold text-muted">{new Date(inv.createdAt).toLocaleDateString()} · {money(inv.totalKobo)}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${INVOICE_STATUS_COLOR[inv.status]}`}>{inv.status}</span>
+                {inv.status === 'UNPAID' && (
+                  <button
+                    onClick={() => pay(inv.id)}
+                    disabled={payingId === inv.id}
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-navy px-3.5 py-2 text-[12px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+                  >
+                    {payingId === inv.id && <Loader2 className="size-3.5 animate-spin" />} Pay {money(inv.totalKobo)}
+                  </button>
+                )}
+                {inv.status === 'PAID' && (
+                  <a
+                    href={invoiceReceiptUrl(inv.id)}
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[12px] font-extrabold transition-colors duration-150 hover:bg-sun-soft"
+                  >
+                    <Download className="size-3.5" /> Receipt
+                  </a>
+                )}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

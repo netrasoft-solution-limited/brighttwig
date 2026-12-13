@@ -1,11 +1,18 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, Module, Post, Req, UseGuards } from '@nestjs/common'
+import { Body, Controller, ForbiddenException, Get, HttpCode, Module, Param, Post, Req, Res, UseGuards } from '@nestjs/common'
 import { IsString, MinLength } from 'class-validator'
-import type { Request } from 'express'
+import type { Request, Response } from 'express'
 import { AuthGuard, CurrentUser } from '../auth/guards'
 import type { AuthUser } from '../auth/session.service'
+import { streamReceiptPdf } from '../finance/receipt-pdf'
 import { PaystackService } from './paystack.service'
 
 class VerifyBody {
+  @IsString()
+  @MinLength(1)
+  reference!: string
+}
+
+class ReferenceParam {
   @IsString()
   @MinLength(1)
   reference!: string
@@ -38,6 +45,20 @@ export class BillingController {
   status(@CurrentUser() user: AuthUser) {
     const schoolId = requireSchoolAdmin(user)
     return this.paystack.billingStatusFor(schoolId)
+  }
+
+  @Get('receipt/:reference')
+  async receipt(@Param() params: ReferenceParam, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    const schoolId = requireSchoolAdmin(user)
+    const payment = await this.paystack.paymentForReceipt(schoolId, params.reference)
+    streamReceiptPdf(res, {
+      schoolName: payment.schoolName,
+      title: `BrightTwig subscription — ${payment.billingPeriod.toLowerCase()}`,
+      reference: payment.reference,
+      paidAt: payment.paidAt,
+      items: [{ description: 'BrightTwig school subscription', quantity: 1, unitAmountKobo: payment.amountKobo }],
+      totalKobo: payment.amountKobo,
+    })
   }
 }
 

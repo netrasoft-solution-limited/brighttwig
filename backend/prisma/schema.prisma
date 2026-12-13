@@ -42,6 +42,13 @@ enum PaymentStatus {
   PENDING
   SUCCESS
   FAILED
+  REFUNDED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PAID
+  VOID
 }
 
 model User {
@@ -211,6 +218,7 @@ model School {
   children   Child[]
   invites    TeacherInvite[]
   payments   Payment[]
+  invoices   Invoice[]
 }
 
 model TeacherInvite {
@@ -234,16 +242,51 @@ model TeacherInvite {
 model Payment {
   id          String        @id @default(uuid()) @db.Uuid
   schoolId    String        @db.Uuid
+  /// Set when this payment is for an invoice rather than the recurring subscription.
+  invoiceId   String?       @db.Uuid
   /// Paystack transaction reference.
   reference   String        @unique
   amountKobo  Int
   status      PaymentStatus @default(PENDING)
   paidAt      DateTime?
+  /// Set only once refunded — a full or partial amount, at the operator's discretion.
+  refundedAmountKobo Int?
+  refundReference    String?
+  refundedAt         DateTime?
   createdAt   DateTime      @default(now())
 
-  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  school  School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  invoice Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
 
   @@index([schoolId])
+  @@index([invoiceId])
+}
+
+model Invoice {
+  id        String        @id @default(uuid()) @db.Uuid
+  schoolId  String        @db.Uuid
+  title     String
+  status    InvoiceStatus @default(UNPAID)
+  createdAt DateTime      @default(now())
+  paidAt    DateTime?
+
+  school School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  items  InvoiceLineItem[]
+  payments Payment[]
+
+  @@index([schoolId])
+}
+
+model InvoiceLineItem {
+  id             String @id @default(uuid()) @db.Uuid
+  invoiceId      String @db.Uuid
+  description    String
+  quantity       Int    @default(1)
+  unitAmountKobo Int
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
 }
 
 model Lesson {

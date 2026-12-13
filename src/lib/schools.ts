@@ -29,7 +29,14 @@ export type BillingStatus = {
   status: 'PENDING' | 'ACTIVE' | 'SUSPENDED'
   currentPeriodEnd: string | null
   manualOverride: boolean
-  payments: { reference: string; amountKobo: number; status: 'PENDING' | 'SUCCESS' | 'FAILED'; paidAt: string | null }[]
+  payments: {
+    id: string
+    reference: string
+    amountKobo: number
+    status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED'
+    paidAt: string | null
+    refundedAmountKobo: number | null
+  }[]
 }
 
 export function getSchoolOverview(): Promise<SchoolOverview> {

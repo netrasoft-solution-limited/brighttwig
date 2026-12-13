@@ -37,8 +37,23 @@ export class PaystackService {
 
   async initialize(schoolId: string, contactEmail: string): Promise<{ authorizationUrl: string; reference: string }> {
     const amountKobo = await this.amountOwedKobo(schoolId)
+    return this.createCheckout(schoolId, contactEmail, amountKobo, 'school-dashboard')
+  }
+
+  /** Same checkout flow, for a specific invoice rather than the recurring subscription. */
+  async initializeForInvoice(schoolId: string, invoiceId: string, contactEmail: string, amountKobo: number) {
+    return this.createCheckout(schoolId, contactEmail, amountKobo, 'school-dashboard', invoiceId)
+  }
+
+  private async createCheckout(
+    schoolId: string,
+    contactEmail: string,
+    amountKobo: number,
+    returnScreen: string,
+    invoiceId?: string,
+  ): Promise<{ authorizationUrl: string; reference: string }> {
     const reference = randomToken(16)
-    await this.prisma.payment.create({ data: { schoolId, reference, amountKobo } })
+    await this.prisma.payment.create({ data: { schoolId, invoiceId, reference, amountKobo } })
 
     if (this.config.get('PAYSTACK_MODE', { infer: true }) === 'simulated') {
       this.logger.log(`[simulated paystack] initialized ${reference} for school ${schoolId}: ${amountKobo} kobo`)
@@ -46,7 +61,7 @@ export class PaystackService {
     }
 
     const webUrl = this.config.get('PUBLIC_WEB_URL', { infer: true })
-    const callbackUrl = `${webUrl}/pages/brighttwig/?billingReturn=${reference}#school-dashboard`
+    const callbackUrl = `${webUrl}/pages/brighttwig/?billingReturn=${reference}#${returnScreen}`
     const res = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: {
@@ -88,9 +103,18 @@ export class PaystackService {
     if (!payment) throw new NotFoundException('Payment not found.')
     if (payment.status === 'SUCCESS') return this.statusFor(reference)
 
+    const now = new Date()
+
+    if (payment.invoiceId) {
+      await this.prisma.$transaction([
+        this.prisma.payment.update({ where: { id: payment.id }, data: { status: 'SUCCESS', paidAt: now } }),
+        this.prisma.invoice.update({ where: { id: payment.invoiceId }, data: { status: 'PAID', paidAt: now } }),
+      ])
+      return this.statusFor(reference)
+    }
+
     const school = await this.prisma.school.findUniqueOrThrow({ where: { id: payment.schoolId } })
     const periodMs = PERIOD_MS[school.billingPeriod]
-    const now = new Date()
 
     await this.prisma.$transaction([
       this.prisma.payment.update({ where: { id: payment.id }, data: { status: 'SUCCESS', paidAt: now } }),
@@ -102,16 +126,85 @@ export class PaystackService {
     return this.statusFor(reference)
   }
 
+  /** Operator-issued refund — full or partial. Marks the payment REFUNDED; does not reverse an invoice/subscription's PAID/ACTIVE state (a human decides what that means for the school). */
+  async refund(paymentId: string, amountKobo?: number, reason?: string) {
+    const payment = await this.prisma.payment.findUnique({ where: { id: paymentId } })
+    if (!payment) throw new NotFoundException('Payment not found.')
+    if (payment.status !== 'SUCCESS') throw new ConflictException('Only a successful payment can be refunded.')
+    const refundAmount = amountKobo ?? payment.amountKobo
+    if (refundAmount <= 0 || refundAmount > payment.amountKobo) throw new ConflictException('Refund amount must be between 1 and the original payment.')
+
+    let refundReference = `simulated-refund-${randomToken(8)}`
+    if (this.config.get('PAYSTACK_MODE', { infer: true }) !== 'simulated') {
+      const res = await fetch('https://api.paystack.co/refund', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${this.config.get('PAYSTACK_SECRET_KEY', { infer: true })}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ transaction: payment.reference, amount: refundAmount, customer_note: reason }),
+      })
+      const data = (await res.json()) as { status: boolean; data?: { id: number } }
+      if (!res.ok || !data.status) throw new Error('Paystack could not process that refund.')
+      refundReference = String(data.data?.id ?? refundReference)
+    }
+
+    await this.prisma.payment.update({
+      where: { id: paymentId },
+      data: { status: 'REFUNDED', refundedAmountKobo: refundAmount, refundReference, refundedAt: new Date() },
+    })
+    return this.statusFor(payment.reference)
+  }
+
   async statusFor(reference: string) {
     const payment = await this.prisma.payment.findUnique({ where: { reference } })
     if (!payment) throw new NotFoundException('Payment not found.')
-    return { reference: payment.reference, status: payment.status, amountKobo: payment.amountKobo }
+    return {
+      reference: payment.reference,
+      status: payment.status,
+      amountKobo: payment.amountKobo,
+      refundedAmountKobo: payment.refundedAmountKobo,
+    }
+  }
+
+  /** For a subscription-payment receipt: the payment, scoped to the school that owns it. */
+  async paymentForReceipt(schoolId: string, reference: string) {
+    const payment = await this.prisma.payment.findUnique({ where: { reference } })
+    if (!payment || payment.schoolId !== schoolId) throw new NotFoundException('Payment not found.')
+    if (payment.status !== 'SUCCESS' || !payment.paidAt) throw new ConflictException('This payment hasn’t succeeded yet.')
+    const school = await this.prisma.school.findUniqueOrThrow({ where: { id: schoolId } })
+    return {
+      schoolName: school.name,
+      reference: payment.reference,
+      paidAt: payment.paidAt.toISOString(),
+      amountKobo: payment.amountKobo,
+      billingPeriod: school.billingPeriod,
+    }
+  }
+
+  /** For the ops screen: every payment for a school (subscription and invoices alike), so one can be picked to refund. */
+  async listPaymentsForOps(schoolId: string) {
+    const payments = await this.prisma.payment.findMany({
+      where: { schoolId },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    })
+    return payments.map((p) => ({
+      id: p.id,
+      invoiceId: p.invoiceId,
+      reference: p.reference,
+      amountKobo: p.amountKobo,
+      status: p.status,
+      paidAt: p.paidAt?.toISOString() ?? null,
+      refundedAmountKobo: p.refundedAmountKobo,
+      refundedAt: p.refundedAt?.toISOString() ?? null,
+    }))
   }
 
   async billingStatusFor(schoolId: string) {
     const school = await this.prisma.school.findUniqueOrThrow({ where: { id: schoolId } })
     const payments = await this.prisma.payment.findMany({
-      where: { schoolId },
+      where: { schoolId, invoiceId: null },
       orderBy: { createdAt: 'desc' },
       take: 10,
     })
@@ -119,7 +212,14 @@ export class PaystackService {
       status: school.status,
       currentPeriodEnd: school.currentPeriodEnd?.toISOString() ?? null,
       manualOverride: school.manualOverride,
-      payments: payments.map((p) => ({ reference: p.reference, amountKobo: p.amountKobo, status: p.status, paidAt: p.paidAt?.toISOString() ?? null })),
+      payments: payments.map((p) => ({
+        id: p.id,
+        reference: p.reference,
+        amountKobo: p.amountKobo,
+        status: p.status,
+        paidAt: p.paidAt?.toISOString() ?? null,
+        refundedAmountKobo: p.refundedAmountKobo,
+      })),
     }
   }
 }

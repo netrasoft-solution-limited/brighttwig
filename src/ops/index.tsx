@@ -1,6 +1,20 @@
 import React, { useEffect, useState } from 'react'
-import { listOpsSchools, updateOpsSchoolBilling, type BillingPatch, type OpsSchool } from '../lib/ops'
+import {
+  createOpsInvoice,
+  listOpsInvoices,
+  listOpsPayments,
+  listOpsSchools,
+  refundOpsPayment,
+  updateOpsSchoolBilling,
+  voidOpsInvoice,
+  type BillingPatch,
+  type OpsInvoice,
+  type OpsPayment,
+  type OpsSchool,
+} from '../lib/ops'
 import { ApiError } from '../lib/api'
+
+const money = (kobo: number) => `₦${(kobo / 100).toLocaleString()}`
 
 const KEY_STORAGE = 'bt_ops_key'
 
@@ -221,6 +235,206 @@ function SchoolRow({ school, opsKey, onSaved }: { school: OpsSchool; opsKey: str
       >
         {busy ? 'Saving…' : saved ? 'Saved ✓' : 'Save'}
       </button>
+
+      <FinanceSection schoolId={school.id} opsKey={opsKey} />
     </div>
+  )
+}
+
+function FinanceSection({ schoolId, opsKey }: { schoolId: string; opsKey: string }) {
+  const [open, setOpen] = useState(false)
+  const [invoices, setInvoices] = useState<OpsInvoice[] | null>(null)
+  const [payments, setPayments] = useState<OpsPayment[] | null>(null)
+  const [newOpen, setNewOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = () => {
+    listOpsInvoices(opsKey, schoolId).then(setInvoices).catch(() => undefined)
+    listOpsPayments(opsKey, schoolId).then(setPayments).catch(() => undefined)
+  }
+
+  const toggle = () => {
+    setOpen((v) => !v)
+    if (!invoices) load()
+  }
+
+  const voidIt = async (invoiceId: string) => {
+    setError(null)
+    try {
+      await voidOpsInvoice(opsKey, schoolId, invoiceId)
+      load()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t void that invoice.')
+    }
+  }
+
+  const refund = async (payment: OpsPayment) => {
+    const input = window.prompt(`Refund how much, in kobo? (max ${payment.amountKobo})`, String(payment.amountKobo))
+    if (input === null) return
+    const amountKobo = Number(input)
+    if (!Number.isFinite(amountKobo) || amountKobo <= 0) return
+    setError(null)
+    try {
+      await refundOpsPayment(opsKey, payment.id, amountKobo)
+      load()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t process that refund.')
+    }
+  }
+
+  return (
+    <div className="mt-4 border-t border-slate-200 pt-3">
+      <button onClick={toggle} className="text-xs font-bold text-slate-700 underline">
+        {open ? 'Hide' : 'Show'} invoices & payments
+      </button>
+
+      {open && (
+        <div className="mt-3 space-y-4">
+          {error && <p className="text-xs text-red-600">{error}</p>}
+
+          <div>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-slate-700">Invoices</p>
+              <button onClick={() => setNewOpen((v) => !v)} className="text-xs font-bold text-slate-900 underline">
+                + New invoice
+              </button>
+            </div>
+
+            {newOpen && (
+              <NewInvoiceForm
+                schoolId={schoolId}
+                opsKey={opsKey}
+                onCreated={() => {
+                  setNewOpen(false)
+                  load()
+                }}
+              />
+            )}
+
+            {!invoices ? (
+              <p className="mt-2 text-xs text-slate-500">Loading…</p>
+            ) : invoices.length === 0 ? (
+              <p className="mt-2 text-xs text-slate-500">No invoices yet.</p>
+            ) : (
+              <ul className="mt-2 space-y-1.5">
+                {invoices.map((inv) => (
+                  <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                    <span>
+                      {inv.title} — {money(inv.totalKobo)} · <span className="font-bold">{inv.status}</span>
+                    </span>
+                    {inv.status === 'UNPAID' && (
+                      <button onClick={() => voidIt(inv.id)} className="font-bold text-red-600 underline">
+                        Void
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div>
+            <p className="text-xs font-bold text-slate-700">Payments</p>
+            {!payments ? (
+              <p className="mt-2 text-xs text-slate-500">Loading…</p>
+            ) : payments.length === 0 ? (
+              <p className="mt-2 text-xs text-slate-500">No payments yet.</p>
+            ) : (
+              <ul className="mt-2 space-y-1.5">
+                {payments.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                    <span>
+                      {money(p.amountKobo)} · {p.invoiceId ? 'invoice' : 'subscription'} · <span className="font-bold">{p.status}</span>
+                      {p.status === 'REFUNDED' && ` (${money(p.refundedAmountKobo ?? 0)})`}
+                    </span>
+                    {p.status === 'SUCCESS' && (
+                      <button onClick={() => refund(p)} className="font-bold text-red-600 underline">
+                        Refund
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function NewInvoiceForm({ schoolId, opsKey, onCreated }: { schoolId: string; opsKey: string; onCreated: () => void }) {
+  const [title, setTitle] = useState('')
+  const [items, setItems] = useState([{ description: '', quantity: 1, unitAmountKobo: 0 }])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const updateItem = (i: number, patch: Partial<(typeof items)[0]>) => {
+    setItems((all) => all.map((it, idx) => (idx === i ? { ...it, ...patch } : it)))
+  }
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const cleaned = items.filter((it) => it.description.trim() && it.unitAmountKobo > 0)
+    if (!title.trim() || cleaned.length === 0) return
+    setBusy(true)
+    setError(null)
+    try {
+      await createOpsInvoice(opsKey, schoolId, title.trim(), cleaned)
+      onCreated()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t create that invoice.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-2 rounded-lg bg-slate-50 p-3">
+      <input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder="Invoice title, e.g. Term 1 materials fee"
+        className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+      />
+      <div className="mt-2 space-y-1.5">
+        {items.map((it, i) => (
+          <div key={i} className="flex gap-1.5">
+            <input
+              value={it.description}
+              onChange={(e) => updateItem(i, { description: e.target.value })}
+              placeholder="Description"
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+            />
+            <input
+              type="number"
+              min={1}
+              value={it.quantity}
+              onChange={(e) => updateItem(i, { quantity: Number(e.target.value) })}
+              className="w-16 rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+            />
+            <input
+              type="number"
+              min={0}
+              value={it.unitAmountKobo}
+              onChange={(e) => updateItem(i, { unitAmountKobo: Number(e.target.value) })}
+              placeholder="kobo"
+              className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+            />
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => setItems((all) => [...all, { description: '', quantity: 1, unitAmountKobo: 0 }])}
+        className="mt-1.5 text-xs font-bold text-slate-700 underline"
+      >
+        + line item
+      </button>
+      {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
+      <button type="submit" disabled={busy} className="mt-2 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60">
+        {busy ? 'Creating…' : 'Create invoice'}
+      </button>
+    </form>
   )
 }

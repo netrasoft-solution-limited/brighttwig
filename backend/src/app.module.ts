@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module'
 import { ChildrenModule } from './children/children.controller'
 import { ClassroomModule } from './classroom/classroom.controller'
 import { validateEnv } from './config/env'
+import { FinanceModule } from './finance/finance.controller'
 import { GradingModule } from './grading/grading.controller'
 import { HealthController } from './health/health.controller'
 import { LessonsModule } from './lessons/lessons.controller'
@@ -32,6 +33,7 @@ import { TimetableModule } from './timetable/timetable.controller'
     AttendanceModule,
     GradingModule,
     TimetableModule,
+    FinanceModule,
   ],
   controllers: [HealthController],
 })
