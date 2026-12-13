@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 
-import { AuthShell, Divider, Field, GoogleButton } from '../shared/brighttwig/AuthShell'
+import { AuthShell, Field } from '../shared/brighttwig/AuthShell'
 import { ArrowChip } from '../shared/brighttwig/ui'
 
 export type SignUpValues = { parentName: string; email: string; password: string; childName: string; childClass: number }
@@ -26,16 +26,11 @@ export default function SignUp(props: Props) {
       quote="I built a bridge and it didn’t fall down!"
       author="Leo, 6, Class 1"
     >
-      <h1 className="font-display text-4xl font-bold tracking-tight">Start your free 14 days</h1>
+      <h1 className="font-display text-4xl font-bold tracking-tight">Start free today</h1>
       <p className="mt-2 text-[15px] font-semibold text-muted">Set up a grown-up account, then tell us about your little learner.</p>
 
-      <div className="mt-8">
-        <GoogleButton label="Sign up with Google" />
-      </div>
-      <Divider />
-
       <form
-        className="space-y-4"
+        className="mt-8 space-y-4"
         onSubmit={(e) => {
           e.preventDefault()
           const form = new FormData(e.currentTarget)
@@ -95,7 +90,7 @@ export default function SignUp(props: Props) {
             <ArrowChip className="size-7 bg-navy text-white" />
           )}
         </button>
-        <p className="text-center text-[12px] font-bold text-muted">No card needed. Cancel any time.</p>
+        <p className="text-center text-[12px] font-bold text-muted">No card needed.</p>
       </form>
 
       <p className="mt-8 text-center text-[14px] font-bold text-muted">

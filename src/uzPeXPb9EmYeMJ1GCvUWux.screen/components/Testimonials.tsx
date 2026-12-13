@@ -67,22 +67,9 @@ export function Testimonials() {
 
           <div className="grid gap-4">
             <div className="rounded-[26px] bg-navy p-7 text-white">
-              <div className="flex items-center gap-4">
-                <span className="font-display text-6xl font-bold leading-none">4.9</span>
-                <div>
-                  <div className="flex gap-0.5">{[0, 1, 2, 3, 4].map((k) => <Star key={k} className="size-4 fill-sun text-sun" />)}</div>
-                  <p className="mt-1 text-[12px] font-bold text-white/70">from 2,300+ family reviews</p>
-                </div>
-              </div>
-              <div className="mt-6 space-y-2.5">
-                {[[5, 92], [4, 6], [3, 2]].map(([s, p]) => (
-                  <div key={s} className="flex items-center gap-3 text-[12px] font-extrabold">
-                    <span className="w-7">{s} ★</span>
-                    <div className="h-1.5 flex-1 rounded-full bg-white/15"><div className="h-full rounded-full bg-sun" style={{ width: `${p}%` }} /></div>
-                    <span className="w-8 text-right text-white/80">{p}%</span>
-                  </div>
-                ))}
-              </div>
+              <Star className="size-8 fill-sun text-sun" />
+              <p className="mt-4 font-display text-xl font-semibold leading-snug">Built with real teachers, for real classrooms.</p>
+              <p className="mt-2 text-[13px] font-bold text-white/70">Every lesson and classroom tool here is shaped by working with teachers and schools, not guessed at.</p>
             </div>
             <div className="flex flex-col justify-between rounded-[26px] bg-[#cdeedd] p-7">
               <p className="text-[15px] font-bold leading-relaxed">“The class-by-class paths save me hours. My Class 4 group loves the building missions.”</p>
@@ -105,5 +92,5 @@ const QUOTES = [
   { text: 'The weekly report tells me exactly what she learned and what to practise. It feels like a real partnership.', initials: 'GL', name: 'Grace L.', role: 'Mum of a Class 3 maker' },
   { text: 'He used to dread maths. Now he times his own tables practice and tells us his streak at dinner.', initials: 'RK', name: 'Rahul K.', role: 'Dad of a Class 4 adventurer' },
   { text: 'Short, playful sessions that actually stick. Our twins argue over whose turn it is.', initials: 'SM', name: 'Sofia M.', role: 'Mum of two Class 1 explorers' },
-  { text: 'The mentor check-ins caught a reading gap early. Three months later she reads to her little brother.', initials: 'AT', name: 'Amara T.', role: 'Mum of a Class 2 seeker' },
+  { text: 'The teacher messages caught a reading gap early. Three months later she reads to her little brother.', initials: 'AT', name: 'Amara T.', role: 'Mum of a Class 2 seeker' },
 ]

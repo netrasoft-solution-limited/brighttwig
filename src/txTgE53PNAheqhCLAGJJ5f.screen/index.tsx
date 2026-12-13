@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 
-import { AuthShell, Divider, Field, GoogleButton } from '../shared/brighttwig/AuthShell'
+import { AuthShell, Field } from '../shared/brighttwig/AuthShell'
 import { ArrowChip, IMG } from '../shared/brighttwig/ui'
 import { forgotPassword, resetPassword } from '../lib/auth'
 import { ApiError } from '../lib/api'
@@ -44,19 +44,14 @@ export default function LogIn(props: Props) {
       <h1 className="font-display text-4xl font-bold tracking-tight">Welcome back</h1>
       <p className="mt-2 text-[15px] font-semibold text-muted">See what your learner got up to this week.</p>
 
-      <div className="mt-8">
-        <GoogleButton label="Continue with Google" />
-      </div>
-      <Divider />
-
       {error && (
-        <div role="alert" className="mb-4 rounded-2xl bg-tomato/10 px-4 py-3 text-[13px] font-bold text-tomato">
+        <div role="alert" className="mb-4 mt-8 rounded-2xl bg-tomato/10 px-4 py-3 text-[13px] font-bold text-tomato">
           {errorMessage ?? 'That email and password don’t match. Try again, or reset your password.'}
         </div>
       )}
 
       <form
-        className="space-y-4"
+        className={error ? 'space-y-4' : 'mt-8 space-y-4'}
         onSubmit={(e) => {
           e.preventDefault()
           const form = new FormData(e.currentTarget)
@@ -104,7 +99,7 @@ export default function LogIn(props: Props) {
       <p className="mt-8 text-center text-[14px] font-bold text-muted">
         New to BrightTwig?{' '}
         <button onClick={onSignUp} className="font-extrabold text-navy underline decoration-sun decoration-[3px] underline-offset-4">
-          Start free trial
+          Start free
         </button>
       </p>
     </AuthShell>

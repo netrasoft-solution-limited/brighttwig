@@ -12,7 +12,7 @@ export function Hero({ onStart, onLogin }: { onStart?: () => void; onLogin?: () 
       <header className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-5 pt-6 sm:px-10 lg:pt-8">
         <Logo light />
         <nav className="hidden items-center gap-8 text-[15px] font-bold text-white/90 md:flex">
-          {['Classes', 'Subjects', 'Mentors', 'Clubs', 'Pricing'].map((l) => (
+          {['Classes', 'Pricing'].map((l) => (
             <a key={l} href="#" className="transition-colors duration-150 hover:text-sun">
               {l}
             </a>
@@ -49,7 +49,7 @@ export function Hero({ onStart, onLogin }: { onStart?: () => void; onLogin?: () 
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <button onClick={onStart} className="flex items-center gap-3 whitespace-nowrap rounded-full bg-sun py-2.5 pl-6 pr-2.5 text-[15px] font-extrabold text-navy transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
-            Start free trial <ArrowChip className="size-7 bg-navy text-white" />
+            Start free <ArrowChip className="size-7 bg-navy text-white" />
           </button>
           <a href="#" className="flex items-center gap-3 whitespace-nowrap rounded-full bg-white/15 py-2.5 pl-6 pr-2.5 text-[15px] font-extrabold text-white backdrop-blur-sm transition-colors duration-150 hover:bg-white/25">
             Watch our story

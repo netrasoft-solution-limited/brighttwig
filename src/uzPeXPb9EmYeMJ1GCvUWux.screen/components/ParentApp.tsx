@@ -1,8 +1,8 @@
 import React from 'react'
 import { BarChart3, Heart, Lock, Timer, Smartphone, Star, Trophy, Sparkles, Rocket, Flame, Play, BookOpen, Calculator, FlaskConical, Hammer } from 'lucide-react'
-import { Scallop, Tag, Underline } from './ui'
+import { ArrowChip, Scallop, Tag, Underline } from './ui'
 
-export function ParentApp() {
+export function ParentApp({ onStart }: { onStart?: () => void }) {
   return (
     <section className="relative bg-ice px-5 py-24 sm:px-10 lg:py-28">
       <Scallop color="var(--color-ice)" size={24} />
@@ -15,7 +15,7 @@ export function ParentApp() {
             See every <Underline>little win</Underline>
           </h2>
           <p className="mt-5 max-w-[440px] text-[16px] font-semibold leading-relaxed text-muted">
-            The free parent app shows what your child learned today, what they’re proud of, and exactly where a little help goes a long way.
+            Your parent dashboard shows what your child learned today, what they’re proud of, and exactly where a little help goes a long way.
           </p>
 
           <ul className="mt-9 grid max-w-[520px] gap-x-8 gap-y-6 sm:grid-cols-2">
@@ -33,10 +33,11 @@ export function ParentApp() {
           </ul>
 
           <div className="mt-9 flex flex-wrap gap-3">
-            <StoreButton icon={<Play className="size-4 fill-current" />} small="GET IT ON" big="Google Play" />
-            <StoreButton icon={<AppleGlyph />} small="Download on the" big="App Store" />
+            <button onClick={onStart} className="flex items-center gap-3 whitespace-nowrap rounded-full bg-navy px-6 py-3 text-[15px] font-extrabold text-white transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
+              Create your free account <ArrowChip className="size-7 bg-white text-navy" />
+            </button>
           </div>
-          <p className="mt-3 text-[12px] font-bold text-muted">Free with every plan</p>
+          <p className="mt-3 text-[12px] font-bold text-muted">Works in any browser, free to start</p>
         </div>
       </div>
     </section>
@@ -111,37 +112,17 @@ function PhoneScene() {
         <Heart className="mt-0.5 size-4 fill-[#e46aa6] text-[#e46aa6]" />
         <div>
           <p className="text-[11px] font-extrabold">“Great teamwork today, Aarav!”</p>
-          <p className="text-[9px] font-bold text-muted">Ms. Rivera · Mentor</p>
+          <p className="text-[9px] font-bold text-muted">Ms. Rivera · Teacher</p>
         </div>
       </div>
     </div>
   )
 }
 
-function StoreButton({ icon, small, big }: { icon: React.ReactNode; small: string; big: string }) {
-  return (
-    <a href="#" className="flex items-center gap-2.5 rounded-xl bg-navy px-4 py-2 text-white transition-colors duration-150 hover:bg-navy-soft">
-      {icon}
-      <span className="leading-tight">
-        <span className="block text-[9px] font-bold opacity-75">{small}</span>
-        <span className="block text-[14px] font-extrabold">{big}</span>
-      </span>
-    </a>
-  )
-}
-
-function AppleGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden>
-      <path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3-1.5z" />
-    </svg>
-  )
-}
-
 const FEATURES = [
   { icon: BarChart3, title: 'Weekly reports', body: 'Clear progress in every subject.', tint: 'bg-[#fde3ea] text-[#e0457b]' },
   { icon: Timer, title: 'Healthy screen time', body: 'Short sessions, built-in breaks.', tint: 'bg-white text-navy' },
-  { icon: Heart, title: 'Mentor messages', body: 'Chat with your child’s mentor.', tint: 'bg-[#fde3ea] text-[#e0457b]' },
+  { icon: Heart, title: 'Message the teacher', body: 'Chat directly with your child’s teacher.', tint: 'bg-[#fde3ea] text-[#e0457b]' },
   { icon: Lock, title: 'Safe by design', body: 'No ads, no strangers, ever.', tint: 'bg-sun-soft text-[#c98a00]' },
 ]
 

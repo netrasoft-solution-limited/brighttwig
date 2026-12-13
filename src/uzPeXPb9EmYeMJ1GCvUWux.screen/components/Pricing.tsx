@@ -36,11 +36,11 @@ export function Pricing({ initialBilling = 'monthly', onStart, onSchool }: { ini
           name="Explorer"
           sub="Try everything, free"
           price="$0"
-          unit="for 14 days"
+          unit="no card needed"
           head="bg-sun text-navy"
-          features={['All classes & subjects', 'Parent app & weekly report', '2 live clubs']}
+          features={['All classes & subjects', 'Parent dashboard & weekly report', 'Message your child’s teacher']}
           check="bg-sun text-navy"
-          cta="Start free trial"
+          cta="Start free"
           ctaClass="bg-cream text-navy"
           chip="bg-navy text-white"
           onClick={onStart}
@@ -52,12 +52,12 @@ export function Pricing({ initialBilling = 'monthly', onStart, onSchool }: { ini
             name="Family"
             sub="Up to 3 children"
             price={`$${family % 1 ? family.toFixed(2) : family}`}
-            unit="/ month"
+            unit="/ month · coming soon"
             head="bg-navy text-white"
-            badge="Most loved"
-            features={['Everything in Explorer', 'Unlimited live clubs', 'Monthly mentor check-in', 'Printable activity packs']}
+            badge="Coming soon"
+            features={['Everything in Explorer', 'Unlimited children', 'Priority teacher messaging']}
             check="bg-sun text-navy"
-            cta="Choose Family"
+            cta="Use it free for now"
             ctaClass="bg-tomato text-white"
             chip="bg-white text-tomato"
             onClick={onStart}
@@ -70,7 +70,7 @@ export function Pricing({ initialBilling = 'monthly', onStart, onSchool }: { ini
           sub="For classrooms & teachers"
           price="Custom"
           head="bg-leaf text-white"
-          features={['Class dashboards', 'Teacher training', 'Curriculum mapping']}
+          features={['Attendance, grading & timetables', 'Staff tools & invoicing', 'Class dashboards']}
           check="bg-[#cdeedd] text-leaf"
           cta="Talk to us"
           ctaClass="bg-navy text-white"
@@ -80,7 +80,7 @@ export function Pricing({ initialBilling = 'monthly', onStart, onSchool }: { ini
       </div>
 
       <ul className="mx-auto mt-12 flex max-w-[800px] flex-wrap justify-center gap-2">
-        {['No ads', 'Cancel any time', 'Safe for kids', 'Works on any device', 'Free for teachers'].map((t) => (
+        {['No ads', 'No card needed', 'Safe for kids', 'Works on any device', 'Free for teachers'].map((t) => (
           <li key={t} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12px] font-extrabold">
             <span className="grid size-4 place-items-center rounded-full bg-leaf text-white"><Check className="size-2.5" strokeWidth={4} /></span>
             {t}

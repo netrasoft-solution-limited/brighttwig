@@ -20,7 +20,7 @@ export default function LandingPage(props: Props) {
       <Intro />
       <Classes />
       <Moments />
-      {showAppSection && <ParentApp />}
+      {showAppSection && <ParentApp onStart={onStart} />}
       <Testimonials />
       <Pricing initialBilling={billing as 'monthly' | 'yearly'} onStart={onStart} onSchool={onSchool} />
       <footer className="px-5 py-8 text-center text-[13px] font-bold text-muted sm:px-10">
