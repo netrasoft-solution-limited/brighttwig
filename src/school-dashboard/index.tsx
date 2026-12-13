@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Check, Copy, LogOut, Loader2, Plus, School as SchoolIcon } from 'lucide-react'
+import { Calendar, Check, Copy, LogOut, Loader2, Plus, School as SchoolIcon } from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import {
@@ -7,6 +7,7 @@ import {
   enrollChildren,
   getBillingStatus,
   getClassroomRoster,
+  getClassroomTimetable,
   getSchoolOverview,
   inviteTeacher,
   startCheckout,
@@ -16,6 +17,7 @@ import {
   type SchoolClassroom,
   type SchoolOverview,
 } from '../lib/schools'
+import { minutesToClock, DAY_NAMES, type TimetableSlot } from '../lib/timetable'
 import { ApiError } from '../lib/api'
 
 type Props = {
@@ -243,6 +245,7 @@ function NewClassroomForm({ onCreated }: { onCreated: () => void }) {
 function ClassroomCard({ classroom, onChanged }: { classroom: SchoolClassroom; onChanged: () => void }) {
   const [open, setOpen] = useState(false)
   const [roster, setRoster] = useState<EnrolledChild[] | null>(null)
+  const [timetable, setTimetable] = useState<TimetableSlot[] | null>(null)
   const [newCodes, setNewCodes] = useState<{ name: string; familyCode: string }[] | null>(null)
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteBusy, setInviteBusy] = useState(false)
@@ -252,10 +255,12 @@ function ClassroomCard({ classroom, onChanged }: { classroom: SchoolClassroom; o
   const [error, setError] = useState<string | null>(null)
 
   const loadRoster = () => getClassroomRoster(classroom.id).then(setRoster).catch(() => undefined)
+  const loadTimetable = () => getClassroomTimetable(classroom.id).then(setTimetable).catch(() => undefined)
 
   const toggle = () => {
     setOpen((v) => !v)
     if (!roster) loadRoster()
+    if (!timetable) loadTimetable()
   }
 
   const sendInvite = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -389,6 +394,27 @@ function ClassroomCard({ classroom, onChanged }: { classroom: SchoolClassroom; o
                     ) : (
                       <span className="text-[11px] font-bold text-muted">—</span>
                     )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div>
+            <p className="flex items-center gap-1.5 text-[13px] font-extrabold"><Calendar className="size-3.5" /> Timetable</p>
+            {!timetable ? (
+              <p className="mt-2 text-[13px] font-semibold text-muted">Loading…</p>
+            ) : timetable.length === 0 ? (
+              <p className="mt-2 text-[13px] font-semibold text-muted">No slots set yet — the instructor can add these from their dashboard.</p>
+            ) : (
+              <ul className="mt-2 space-y-1.5">
+                {timetable.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-[12px] font-bold">
+                    <span>
+                      {DAY_NAMES[s.dayOfWeek]} · {minutesToClock(s.startMinute)}–{minutesToClock(s.endMinute)}
+                      {s.subject ? ` · ${s.subject}` : ''}
+                    </span>
+                    {s.room && <span className="text-muted">{s.room}</span>}
                   </li>
                 ))}
               </ul>

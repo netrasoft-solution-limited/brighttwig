@@ -1,4 +1,5 @@
 import { api } from './api'
+import type { TimetableSlot } from './timetable'
 
 export type SchoolClassroom = {
   id: string
@@ -49,6 +50,10 @@ export function enrollChildren(classroomId: string, names: string[]): Promise<{ 
 
 export function getClassroomRoster(classroomId: string): Promise<EnrolledChild[]> {
   return api<EnrolledChild[]>(`/schools/classrooms/${classroomId}/children`)
+}
+
+export function getClassroomTimetable(classroomId: string): Promise<TimetableSlot[]> {
+  return api<TimetableSlot[]>(`/schools/classrooms/${classroomId}/timetable`)
 }
 
 export function startCheckout(): Promise<{ authorizationUrl: string; reference: string }> {

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react'
-import { Check, Loader2, Lock, School, Sparkles } from 'lucide-react'
+import { Calendar, Check, Loader2, Lock, School, Sparkles } from 'lucide-react'
 
 import { Sidebar } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/components/Sidebar'
 import { CLASS_INFO } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/index'
 import LessonPlayer from '../lesson-player'
 import { joinClassroom } from '../lib/classroom'
 import { getLessons, type Lesson } from '../lib/lessons'
+import { getChildTimetable, minutesToClock, DAY_NAMES, type ChildTimetable } from '../lib/timetable'
 import { ApiError } from '../lib/api'
 import type { ChildSummary } from '../lib/auth'
 
@@ -41,6 +42,7 @@ export default function Classes({
   const [joinBusy, setJoinBusy] = useState(false)
   const [joinError, setJoinError] = useState<string | null>(null)
   const [joinedName, setJoinedName] = useState<string | null>(null)
+  const [timetable, setTimetable] = useState<ChildTimetable | null>(null)
 
   const join = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -50,6 +52,7 @@ export default function Classes({
     try {
       const { classroomName } = await joinClassroom(childId, code)
       setJoinedName(classroomName)
+      loadTimetable()
     } catch (err) {
       setJoinError(err instanceof ApiError ? err.message : 'Couldn’t join that classroom. Try again.')
     } finally {
@@ -64,6 +67,14 @@ export default function Classes({
       .then(setLessons)
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load this class.'))
   }
+
+  const loadTimetable = () => {
+    getChildTimetable(childId)
+      .then(setTimetable)
+      .catch(() => undefined)
+  }
+
+  useEffect(loadTimetable, [childId])
 
   useEffect(load, [childId])
 
@@ -175,6 +186,29 @@ export default function Classes({
             </div>
           )}
         </section>
+
+        {timetable?.linked && timetable.slots.length > 0 && (
+          <section className="mt-5 rounded-[26px] bg-white p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cream"><Calendar className="size-5" strokeWidth={2.5} /></span>
+              <div>
+                <h2 className="font-display text-lg font-bold">This week's schedule</h2>
+                <p className="text-[13px] font-bold text-muted">{timetable.classroomName}</p>
+              </div>
+            </div>
+            <ul className="mt-4 space-y-2">
+              {timetable.slots.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream p-3.5">
+                  <p className="text-[13px] font-extrabold">
+                    {DAY_NAMES[s.dayOfWeek]} · {minutesToClock(s.startMinute)}–{minutesToClock(s.endMinute)}
+                    {s.subject ? ` · ${s.subject}` : ''}
+                  </p>
+                  {s.room && <p className="text-[12px] font-bold text-muted">{s.room}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <h2 className="mt-8 font-display text-xl font-bold">The five stages</h2>
         <p className="mt-1 text-[13px] font-bold text-muted">Classes unlock as {childName} grows — each builds on the last.</p>

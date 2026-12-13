@@ -6,6 +6,8 @@ import { SessionService, type AuthUser } from '../auth/session.service'
 import { UsersService } from '../auth/users.service'
 import { ClassroomModule } from '../classroom/classroom.controller'
 import { MessagingModule } from '../messaging/email.service'
+import { TimetableModule } from '../timetable/timetable.controller'
+import { TimetableService } from '../timetable/timetable.service'
 import { SchoolsService } from './schools.service'
 
 class SchoolSignUpBody {
@@ -87,6 +89,7 @@ export class SchoolsController {
     private readonly schools: SchoolsService,
     private readonly sessions: SessionService,
     private readonly users: UsersService,
+    private readonly timetable: TimetableService,
   ) {}
 
   @Post('signup')
@@ -144,10 +147,17 @@ export class SchoolsController {
     const schoolId = requireSchoolAdmin(user)
     return this.schools.rosterForClassroom(schoolId, params.id)
   }
+
+  @Get('classrooms/:id/timetable')
+  @UseGuards(AuthGuard)
+  timetableFor(@Param() params: ClassroomIdParam, @CurrentUser() user: AuthUser) {
+    const schoolId = requireSchoolAdmin(user)
+    return this.timetable.forClassroom(schoolId, params.id)
+  }
 }
 
 @Module({
-  imports: [ClassroomModule, MessagingModule],
+  imports: [ClassroomModule, MessagingModule, TimetableModule],
   controllers: [SchoolsController],
   providers: [SchoolsService],
   exports: [SchoolsService],

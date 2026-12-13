@@ -17,6 +17,7 @@ import TeacherInviteAccept, { type AcceptInviteValues } from '../teacher-invite-
 import TeacherAttendance from '../teacher-attendance'
 import TeacherGrading from '../teacher-grading'
 import ReportCard from '../report-card'
+import TeacherTimetable from '../teacher-timetable'
 import {
   acceptTeacherInvite,
   loadAccount,
@@ -45,6 +46,7 @@ const SCHOOL_DASHBOARD = 'school-dashboard'
 const TEACHER_INVITE_ACCEPT = 'teacher-invite-accept'
 const TEACHER_ATTENDANCE = 'teacher-attendance'
 const TEACHER_GRADING = 'teacher-grading'
+const TEACHER_TIMETABLE = 'teacher-timetable'
 const REPORT_CARD = 'report-card'
 
 /** A teacher-invite email link lands here with `?inviteToken=...`, ahead of any other screen. */
@@ -254,6 +256,7 @@ export default function Prototype({ start }: Props) {
         }}
         onTakeAttendance={() => go(TEACHER_ATTENDANCE)}
         onGrading={() => go(TEACHER_GRADING)}
+        onTimetable={() => go(TEACHER_TIMETABLE)}
       />
     )
   }
@@ -265,6 +268,9 @@ export default function Prototype({ start }: Props) {
   }
   if (screen === TEACHER_GRADING && account?.role === 'teacher') {
     return <TeacherGrading onBack={() => go(TEACHER_DASHBOARD)} />
+  }
+  if (screen === TEACHER_TIMETABLE && account?.role === 'teacher') {
+    return <TeacherTimetable onBack={() => go(TEACHER_DASHBOARD)} />
   }
   if (screen === SCHOOL_DASHBOARD && account?.role === 'school_admin') {
     return <SchoolDashboard schoolName={account.school?.name ?? account.name} onLogout={handleLogout} />

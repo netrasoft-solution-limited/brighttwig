@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Camera, Check, ClipboardCheck, ClipboardList, Copy, Flame, LogOut, MessageCircle, TriangleAlert } from 'lucide-react'
+import { Calendar, Camera, Check, ClipboardCheck, ClipboardList, Copy, Flame, LogOut, MessageCircle, TriangleAlert } from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import { getRoster, type Roster } from '../lib/classroom'
@@ -12,9 +12,10 @@ type Props = {
   onMessageChild?: (childId: string, childName: string) => void
   onTakeAttendance?: () => void
   onGrading?: () => void
+  onTimetable?: () => void
 }
 
-export default function TeacherDashboard({ teacherName, onLogout, onMessageChild, onTakeAttendance, onGrading }: Props) {
+export default function TeacherDashboard({ teacherName, onLogout, onMessageChild, onTakeAttendance, onGrading, onTimetable }: Props) {
   const [roster, setRoster] = useState<Roster | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -107,6 +108,12 @@ export default function TeacherDashboard({ teacherName, onLogout, onMessageChild
                     className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 py-2 text-[12px] font-extrabold backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
                   >
                     <ClipboardCheck className="size-3.5" /> Grading
+                  </button>
+                  <button
+                    onClick={onTimetable}
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 py-2 text-[12px] font-extrabold backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
+                  >
+                    <Calendar className="size-3.5" /> Timetable
                   </button>
                 </div>
                 <input ref={coverInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={pickCover} className="hidden" />

@@ -14,6 +14,7 @@ import { PaymentsModule } from './payments/payments.controller'
 import { PrismaModule } from './prisma/prisma.service'
 import { SchoolsModule } from './schools/schools.controller'
 import { StorageModule } from './storage/storage.controller'
+import { TimetableModule } from './timetable/timetable.controller'
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { StorageModule } from './storage/storage.controller'
     OpsModule,
     AttendanceModule,
     GradingModule,
+    TimetableModule,
   ],
   controllers: [HealthController],
 })
