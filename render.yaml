@@ -35,9 +35,10 @@ services:
       - key: SESSION_DAYS
         value: "30"
       # Email through Resend from the verified brighttwig.netrasoft.co domain.
-      # Leave as simulated (logged, not sent) until a Resend key is set.
+      # sync: false (not a literal value) so switching this to `resend` in the
+      # dashboard isn't silently reset back to `simulated` on the next deploy.
       - key: EMAIL_MODE
-        value: simulated
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
@@ -50,10 +51,11 @@ services:
         sync: false
       - key: PUBLITIO_FOLDER_ID
         sync: false
-      # School billing through Paystack. Leave as simulated until a Paystack
-      # secret key is set (no real charges happen in simulated mode).
+      # School billing through Paystack. sync: false (not a literal value) so
+      # switching this to `live` in the dashboard isn't silently reset back to
+      # `simulated` on the next deploy.
       - key: PAYSTACK_MODE
-        value: simulated
+        sync: false
       - key: PAYSTACK_SECRET_KEY
         sync: false
       # Shared secret for the internal /ops screen that sets each school's billing

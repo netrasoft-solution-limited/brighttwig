@@ -19,7 +19,7 @@ Everything deploys from GitHub: `netrasoft-solution-limited/brighttwig`.
 1. Click **New → Blueprint**, choose the `brighttwig` repository (give Render access to the `netrasoft-solution-limited` organisation if asked), and click Apply.
 2. Render asks for the values marked `sync: false`:
    - `DATABASE_URL`: the Neon string from step 1.
-   - `CORS_ORIGINS`: your Vercel address from step 3, e.g. `https://brighttwig.vercel.app`. You can enter a guess now and correct it after step 3.
+   - `CORS_ORIGINS` and `PUBLIC_WEB_URL`: your Vercel address from step 3, e.g. `https://brighttwig.vercel.app` (the same value for both). You can enter a guess now and correct it after step 3.
    - `RESEND_API_KEY`: leave empty for now (see Email below).
 3. The first deploy builds, applies migrations, seeds the lesson catalogue, and starts.
 4. Note the service address, e.g. `https://brighttwig-api.onrender.com`. If Render gave it a different name, change the `/api` rewrite in `vercel.json` to match and push.
@@ -44,6 +44,19 @@ Child avatars and classroom cover photos need Publitio on a hosted server (there
 3. In Render (**brighttwig-api → Environment**), set `PUBLITIO_API_KEY`, `PUBLITIO_API_SECRET`, and optionally `PUBLITIO_FOLDER_ID`.
 
 These three were added to `render.yaml` after the Blueprint's first apply, so Render won't prompt for them automatically — add them by hand in the Environment tab.
+
+## School billing (Paystack)
+Schools start in `PAYSTACK_MODE=simulated`: checkout never reaches Paystack, and a payment marks itself paid immediately, which is fine for trying the school-admin flow. To take real payments:
+1. Create a Paystack account and copy a secret key (**Settings → API Keys & Webhooks**).
+2. In Render, set `PAYSTACK_MODE` = `live` and `PAYSTACK_SECRET_KEY` = your key.
+3. In Paystack's dashboard, add a webhook pointing at `https://<your-api>.onrender.com/api/v1/payments/paystack/webhook`.
+
+## Internal ops screen
+A school's pricing (flat seat-limit or per-child, rate, billing period) and manual activation are set at `https://<your-site>/pages/ops/`, gated by one shared secret rather than a staff-account system:
+1. Generate one: `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`.
+2. In Render, set `OPS_API_KEY` to that value. The screen is unreachable until this is set.
+
+Like the three above, `PUBLIC_WEB_URL`, `PAYSTACK_MODE`, `PAYSTACK_SECRET_KEY` and `OPS_API_KEY` were all added after the Blueprint's first apply — add them by hand in the Environment tab. `EMAIL_MODE` and `PAYSTACK_MODE` are deliberately `sync: false` (not a literal default) in `render.yaml`, so switching them in the dashboard sticks across future deploys instead of being silently reset.
 
 ## Trying it
 - Sign up as a parent from the landing page, or as a teacher via "Teaching a class? Set up your classroom" on the sign-up screen.
