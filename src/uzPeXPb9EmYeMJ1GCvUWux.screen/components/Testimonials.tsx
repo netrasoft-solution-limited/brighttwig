@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Heart, MessageCircle, Quote, Star } from 'lucide-react'
-import { Scallop, Tag, Underline } from './ui'
+import { ChevronLeft, ChevronRight, Heart, Quote, Star } from 'lucide-react'
+import { Scallop, Sun, Tag, Underline } from './ui'
 
 export function Testimonials() {
   const [i, setI] = useState(0)
@@ -15,7 +15,7 @@ export function Testimonials() {
       <div className="mx-auto max-w-[1200px]">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Tag icon={<Heart className="size-4 fill-rose-400 text-rose-400" />}>Happy families</Tag>
+            <Tag icon={<Heart className="size-4 fill-sun text-sun" />}>Happy families</Tag>
             <h2 className="mt-5 font-display text-4xl font-bold tracking-tight sm:text-5xl">
               Loved at home & <Underline color="#bfe8d2">in class</Underline>
             </h2>
@@ -30,7 +30,7 @@ export function Testimonials() {
             <div className="absolute -bottom-24 -right-16 size-64 rounded-full bg-white/25" />
             <div className="flex items-start justify-between">
               <Quote className="size-10 fill-navy text-navy" />
-              <span className="grid size-14 place-items-center rounded-full bg-white"><MessageCircle className="size-6 text-tomato" strokeWidth={2.25} /></span>
+              <span className="grid size-14 place-items-center rounded-full bg-white"><Sun className="size-10" /></span>
             </div>
             <div className="relative mt-5 flex-1">
               <AnimatePresence mode="wait" initial={false}>
@@ -70,7 +70,7 @@ export function Testimonials() {
               <div className="flex items-center gap-4">
                 <span className="font-display text-6xl font-bold leading-none">4.9</span>
                 <div>
-                  <div className="flex gap-0.5">{[0, 1, 2, 3, 4].map((k) => <Star key={k} className="size-4 fill-amber-400 text-amber-400" />)}</div>
+                  <div className="flex gap-0.5">{[0, 1, 2, 3, 4].map((k) => <Star key={k} className="size-4 fill-sun text-sun" />)}</div>
                   <p className="mt-1 text-[12px] font-bold text-white/70">from 2,300+ family reviews</p>
                 </div>
               </div>
@@ -78,13 +78,13 @@ export function Testimonials() {
                 {[[5, 92], [4, 6], [3, 2]].map(([s, p]) => (
                   <div key={s} className="flex items-center gap-3 text-[12px] font-extrabold">
                     <span className="w-7">{s} ★</span>
-                    <div className="h-1.5 flex-1 rounded-full bg-white/15"><div className="h-full rounded-full bg-amber-400" style={{ width: `${p}%` }} /></div>
+                    <div className="h-1.5 flex-1 rounded-full bg-white/15"><div className="h-full rounded-full bg-sun" style={{ width: `${p}%` }} /></div>
                     <span className="w-8 text-right text-white/80">{p}%</span>
                   </div>
                 ))}
               </div>
             </div>
-            <div className="flex flex-col justify-between rounded-[26px] bg-mint p-7">
+            <div className="flex flex-col justify-between rounded-[26px] bg-[#cdeedd] p-7">
               <p className="text-[15px] font-bold leading-relaxed">“The class-by-class paths save me hours. My Class 4 group loves the building missions.”</p>
               <div className="mt-6 flex items-center gap-3">
                 <span className="grid size-10 place-items-center rounded-xl bg-navy text-[13px] font-extrabold text-white">DO</span>

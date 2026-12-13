@@ -1,5 +1,5 @@
 import React from 'react'
-import { BarChart3, Heart, Lock, Timer, Smartphone, Star, Rocket, Flame, Play, BookOpen, Calculator, FlaskConical, Hammer } from 'lucide-react'
+import { BarChart3, Heart, Lock, Timer, Smartphone, Star, Trophy, Sparkles, Rocket, Flame, Play, BookOpen, Calculator, FlaskConical, Hammer } from 'lucide-react'
 import { Scallop, Tag, Underline } from './ui'
 
 export function ParentApp() {
@@ -46,9 +46,12 @@ export function ParentApp() {
 function PhoneScene() {
   return (
     <div className="relative mx-auto h-[520px] w-full max-w-[460px]">
-      <div className="absolute left-1/2 top-1/2 size-[340px] -translate-x-[40%] -translate-y-1/2 rounded-full bg-sun-soft" />
+      <div className="absolute left-1/2 top-1/2 size-[340px] -translate-x-[40%] -translate-y-1/2 rounded-full bg-[#e46aa6]" />
+      <Star className="absolute left-2 top-6 size-11 fill-sun text-sun" />
+      <Trophy className="absolute right-6 top-16 size-12 fill-sun text-[#e5a800]" />
+      <Sparkles className="absolute bottom-12 left-14 size-9 fill-sun text-sun" />
 
-      <div className="absolute left-1/2 top-1/2 w-[230px] -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-[7px] border-navy bg-white p-3 shadow-[0_30px_60px_-20px_rgba(11,18,32,0.35)]">
+      <div className="absolute left-1/2 top-1/2 w-[230px] -translate-x-1/2 -translate-y-1/2 -rotate-[8deg] rounded-[38px] border-[7px] border-navy bg-white p-3 shadow-[0_30px_60px_-20px_rgba(27,42,74,0.45)]">
         <div className="mx-auto mb-2 h-5 w-20 rounded-full bg-navy" />
         <div className="flex items-center justify-between px-1">
           <div>
@@ -97,15 +100,15 @@ function PhoneScene() {
         </div>
       </div>
 
-      <div className="absolute left-0 top-[60%] flex items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-[0_10px_30px_-10px_rgba(11,18,32,0.25)]">
+      <div className="absolute left-0 top-[60%] flex -rotate-[4deg] items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-[0_10px_30px_-10px_rgba(27,42,74,0.3)]">
         <Rocket className="size-4 text-tomato" />
         <div>
           <p className="text-[11px] font-extrabold">New badge unlocked!</p>
           <p className="text-[9px] font-bold text-muted">Rocket Builder</p>
         </div>
       </div>
-      <div className="absolute bottom-16 right-0 flex items-start gap-2 rounded-xl bg-white px-3 py-2 shadow-[0_10px_30px_-10px_rgba(11,18,32,0.25)]">
-        <Heart className="mt-0.5 size-4 fill-tomato text-tomato" />
+      <div className="absolute bottom-16 right-0 flex rotate-[6deg] items-start gap-2 rounded-xl bg-white px-3 py-2 shadow-[0_10px_30px_-10px_rgba(27,42,74,0.3)]">
+        <Heart className="mt-0.5 size-4 fill-[#e46aa6] text-[#e46aa6]" />
         <div>
           <p className="text-[11px] font-extrabold">“Great teamwork today, Aarav!”</p>
           <p className="text-[9px] font-bold text-muted">Ms. Rivera · Mentor</p>
@@ -136,10 +139,10 @@ function AppleGlyph() {
 }
 
 const FEATURES = [
-  { icon: BarChart3, title: 'Weekly reports', body: 'Clear progress in every subject.', tint: 'bg-sun-soft text-sun' },
+  { icon: BarChart3, title: 'Weekly reports', body: 'Clear progress in every subject.', tint: 'bg-[#fde3ea] text-[#e0457b]' },
   { icon: Timer, title: 'Healthy screen time', body: 'Short sessions, built-in breaks.', tint: 'bg-white text-navy' },
-  { icon: Heart, title: 'Mentor messages', body: 'Chat with your child’s mentor.', tint: 'bg-sun-soft text-sun' },
-  { icon: Lock, title: 'Safe by design', body: 'No ads, no strangers, ever.', tint: 'bg-mint text-leaf' },
+  { icon: Heart, title: 'Mentor messages', body: 'Chat with your child’s mentor.', tint: 'bg-[#fde3ea] text-[#e0457b]' },
+  { icon: Lock, title: 'Safe by design', body: 'No ads, no strangers, ever.', tint: 'bg-sun-soft text-[#c98a00]' },
 ]
 
 const PROGRESS = [

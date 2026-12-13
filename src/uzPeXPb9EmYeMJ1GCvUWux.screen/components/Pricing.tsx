@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Check, Tag as TagIcon, Rocket, Home, School } from 'lucide-react'
-import { ArrowChip, Scallop, Tag, Underline } from './ui'
+import { ArrowChip, Scallop, Sun, Tag, Underline } from './ui'
 
 type Billing = 'monthly' | 'yearly'
 
@@ -46,6 +46,7 @@ export function Pricing({ initialBilling = 'monthly', onStart, onSchool }: { ini
           onClick={onStart}
         />
         <div className="relative md:-mt-4">
+          <span className="absolute -top-7 left-1/2 z-10 grid size-14 -translate-x-1/2 place-items-center rounded-full bg-peach"><Sun className="size-12" /></span>
           <Plan
             icon={<Home className="size-7 text-tomato" />}
             name="Family"

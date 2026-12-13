@@ -14,7 +14,7 @@ type Props = Partial<typeof args> & { onStart?: () => void; onLogin?: () => void
 export default function LandingPage(props: Props) {
   const { billing, showAppSection, onStart, onLogin, onSchool } = { ...args, ...props }
   return (
-    <div className="landing-v2 min-h-full overflow-x-hidden bg-cream font-sans text-navy antialiased">
+    <div className="min-h-full overflow-x-hidden bg-cream font-sans text-navy antialiased">
       <Hero onStart={onStart} onLogin={onLogin} />
       <PathChooser onParent={onStart} onSchool={onSchool} />
       <Intro />

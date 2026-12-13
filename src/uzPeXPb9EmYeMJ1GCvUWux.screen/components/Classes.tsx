@@ -52,9 +52,17 @@ export function Classes() {
 
 function ClassBadge({ n, color }: { n: number; color: string }) {
   return (
-    <div className="absolute -bottom-6 left-3 flex size-[52px] flex-col items-center justify-center rounded-2xl bg-white leading-none shadow-[0_6px_16px_-6px_rgba(11,18,32,0.25)]">
-      <span className={`font-display text-[9px] font-semibold uppercase tracking-wide text-navy/60`}>class</span>
-      <span className={`font-display text-[22px] font-bold ${color}`}>{n}</span>
+    <div className="absolute -bottom-7 left-3 grid size-[60px] place-items-center">
+      <svg viewBox="0 0 60 60" className="absolute inset-0" aria-hidden>
+        <path
+          fill="#fff"
+          d="M30 2l5 4.5 6.5-1.8 2.6 6.2 6.6 1.3-.4 6.7 5.6 3.8-3 6 3 6-5.6 3.8.4 6.7-6.6 1.3-2.6 6.2-6.5-1.8L30 58l-5-4.5-6.5 1.8-2.6-6.2-6.6-1.3.4-6.7-5.6-3.8 3-6-3-6 5.6-3.8-.4-6.7 6.6-1.3 2.6-6.2 6.5 1.8z"
+        />
+      </svg>
+      <div className={`relative -mt-1 flex flex-col items-center leading-none ${color}`}>
+        <span className="font-display text-[10px] font-semibold text-navy">class</span>
+        <span className="font-display text-[26px] font-bold">{n}</span>
+      </div>
     </div>
   )
 }
