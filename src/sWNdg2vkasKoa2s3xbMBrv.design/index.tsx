@@ -356,5 +356,5 @@ export default function Prototype({ start }: Props) {
     }
   }
 
-  return <LandingPage onStart={() => go(SIGN_UP)} onLogin={() => go(LOG_IN)} />
+  return <LandingPage onStart={() => go(SIGN_UP)} onLogin={() => go(LOG_IN)} onSchool={() => go(SCHOOL_SIGN_UP)} />
 }

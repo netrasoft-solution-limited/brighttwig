@@ -4,7 +4,7 @@ import { ArrowChip, Scallop, Sun, Tag, Underline } from './ui'
 
 type Billing = 'monthly' | 'yearly'
 
-export function Pricing({ initialBilling = 'monthly', onStart }: { initialBilling?: Billing; onStart?: () => void }) {
+export function Pricing({ initialBilling = 'monthly', onStart, onSchool }: { initialBilling?: Billing; onStart?: () => void; onSchool?: () => void }) {
   const [billing, setBilling] = useState<Billing>(initialBilling)
   useEffect(() => setBilling(initialBilling), [initialBilling])
   const family = billing === 'monthly' ? 12 : 9.6
@@ -75,6 +75,7 @@ export function Pricing({ initialBilling = 'monthly', onStart }: { initialBillin
           cta="Talk to us"
           ctaClass="bg-navy text-white"
           chip="bg-white text-navy"
+          onClick={onSchool}
         />
       </div>
 
