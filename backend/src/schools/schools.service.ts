@@ -157,13 +157,21 @@ export class SchoolsService {
     }))
   }
 
-  /** For the internal ops screen: every school's current billing configuration. */
-  async listAllForOps() {
-    const schools = await this.prisma.school.findMany({
-      include: { _count: { select: { classrooms: true, children: true } } },
-      orderBy: { createdAt: 'desc' },
-    })
-    return schools.map((s) => ({
+  private shapeForOps(s: {
+    id: string
+    name: string
+    contactEmail: string
+    status: SchoolStatus
+    pricingModel: SchoolPricingModel
+    seatLimit: number | null
+    flatPriceKobo: number | null
+    pricePerChildKobo: number | null
+    billingPeriod: BillingPeriod
+    currentPeriodEnd: Date | null
+    manualOverride: boolean
+    _count: { classrooms: number; children: number }
+  }) {
+    return {
       id: s.id,
       name: s.name,
       contactEmail: s.contactEmail,
@@ -177,7 +185,16 @@ export class SchoolsService {
       manualOverride: s.manualOverride,
       classroomCount: s._count.classrooms,
       childCount: s._count.children,
-    }))
+    }
+  }
+
+  /** For the internal ops screen: every school's current billing configuration. */
+  async listAllForOps() {
+    const schools = await this.prisma.school.findMany({
+      include: { _count: { select: { classrooms: true, children: true } } },
+      orderBy: { createdAt: 'desc' },
+    })
+    return schools.map((s) => this.shapeForOps(s))
   }
 
   /** For the internal ops screen: every school negotiates its own terms, set here rather than self-serve. */
@@ -194,7 +211,12 @@ export class SchoolsService {
     },
   ) {
     await this.prisma.school.findUniqueOrThrow({ where: { id: schoolId } })
-    return this.prisma.school.update({ where: { id: schoolId }, data: patch })
+    const updated = await this.prisma.school.update({
+      where: { id: schoolId },
+      data: patch,
+      include: { _count: { select: { classrooms: true, children: true } } },
+    })
+    return this.shapeForOps(updated)
   }
 
   /** Caps how many children a school can enroll in total, per its seat limit (when that's the pricing model). */
