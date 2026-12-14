@@ -115,3 +115,29 @@ export function inviteOpsTutor(key: string, email: string): Promise<{ invited: t
     body: JSON.stringify({ email }),
   })
 }
+
+export type OpsParentPlan = {
+  id: string
+  priceKobo: number
+  billingPeriod: 'MONTHLY' | 'TERMLY' | 'ANNUAL'
+  trialDays: number | null
+  updatedAt: string
+}
+
+export type ParentPlanPatch = {
+  priceKobo?: number
+  billingPeriod?: OpsParentPlan['billingPeriod']
+  trialDays?: number | null
+}
+
+export function getOpsParentPlan(key: string): Promise<OpsParentPlan> {
+  return api<OpsParentPlan>('/ops/parent-plan', { headers: { 'x-ops-key': key } })
+}
+
+export function updateOpsParentPlan(key: string, patch: ParentPlanPatch): Promise<OpsParentPlan> {
+  return api<OpsParentPlan>('/ops/parent-plan', {
+    method: 'PATCH',
+    headers: { 'x-ops-key': key },
+    body: JSON.stringify(patch),
+  })
+}

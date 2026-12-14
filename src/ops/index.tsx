@@ -1,20 +1,24 @@
 import React, { useEffect, useState } from 'react'
 import {
   createOpsInvoice,
+  getOpsParentPlan,
   inviteOpsTutor,
   listOpsInvoices,
   listOpsPayments,
   listOpsSchools,
   listOpsTutors,
   refundOpsPayment,
+  updateOpsParentPlan,
   updateOpsSchoolBilling,
   voidOpsInvoice,
   type BillingPatch,
   type OpsInvoice,
+  type OpsParentPlan,
   type OpsPayment,
   type OpsSchool,
   type OpsTutor,
   type OpsTutorInvite,
+  type ParentPlanPatch,
 } from '../lib/ops'
 import { ApiError } from '../lib/api'
 
@@ -94,8 +98,112 @@ export default function Ops() {
           </div>
         )}
 
+        <ParentPlanSection opsKey={key} />
+
         <TutorsSection opsKey={key} />
       </div>
+    </div>
+  )
+}
+
+function ParentPlanSection({ opsKey }: { opsKey: string }) {
+  const [plan, setPlan] = useState<OpsParentPlan | null>(null)
+  const [form, setForm] = useState<{ priceKobo: string; billingPeriod: OpsParentPlan['billingPeriod']; trialDays: string }>({
+    priceKobo: '',
+    billingPeriod: 'MONTHLY',
+    trialDays: '',
+  })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    getOpsParentPlan(opsKey)
+      .then((p) => {
+        setPlan(p)
+        setForm({ priceKobo: String(p.priceKobo), billingPeriod: p.billingPeriod, trialDays: p.trialDays === null ? '' : String(p.trialDays) })
+      })
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load the parent plan.'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const save = async () => {
+    setBusy(true)
+    setError(null)
+    setSaved(false)
+    const patch: ParentPlanPatch = {
+      priceKobo: Number(form.priceKobo) || 0,
+      billingPeriod: form.billingPeriod,
+      trialDays: form.trialDays === '' ? null : Number(form.trialDays),
+    }
+    try {
+      const updated = await updateOpsParentPlan(opsKey, patch)
+      setPlan(updated)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 1500)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t save that.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mt-10">
+      <h1 className="text-xl font-bold">Parent plan</h1>
+      <p className="mt-1 text-sm text-slate-500">The one consumer subscription price, shown on every parent's Settings screen.</p>
+
+      {!plan ? (
+        <p className="mt-4 text-sm text-slate-500">Loading…</p>
+      ) : (
+        <div className="mt-4 rounded-2xl bg-white p-4 shadow-sm">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <label className="block text-xs font-semibold text-slate-600">
+              Price (kobo)
+              <input
+                type="number"
+                value={form.priceKobo}
+                onChange={(e) => setForm({ ...form, priceKobo: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-slate-600">
+              Billing period
+              <select
+                value={form.billingPeriod}
+                onChange={(e) => setForm({ ...form, billingPeriod: e.target.value as OpsParentPlan['billingPeriod'] })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+              >
+                <option value="MONTHLY">Monthly</option>
+                <option value="TERMLY">Termly</option>
+                <option value="ANNUAL">Annual</option>
+              </select>
+            </label>
+            <label className="block text-xs font-semibold text-slate-600">
+              Trial days (blank = none)
+              <input
+                type="number"
+                value={form.trialDays}
+                onChange={(e) => setForm({ ...form, trialDays: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+              />
+            </label>
+          </div>
+          {form.priceKobo && (
+            <p className="mt-3 text-xs text-slate-500">
+              A parent would see: {money(Number(form.priceKobo) || 0)}/{{ MONTHLY: 'month', TERMLY: 'term', ANNUAL: 'year' }[form.billingPeriod]}
+            </p>
+          )}
+          {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+          <button
+            onClick={save}
+            disabled={busy}
+            className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            {busy ? 'Saving…' : saved ? 'Saved ✓' : 'Save'}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
