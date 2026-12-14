@@ -1,5 +1,22 @@
 import React, { useEffect, useState } from 'react'
-import { Calendar, Check, Copy, Download, FileText, LogOut, Loader2, Plus, School as SchoolIcon, UserRound } from 'lucide-react'
+import {
+  Award,
+  Banknote,
+  BookOpen,
+  Calendar,
+  CalendarCheck,
+  Check,
+  Copy,
+  Download,
+  FileText,
+  LogOut,
+  Loader2,
+  Plus,
+  School as SchoolIcon,
+  UserRound,
+  Users,
+  Wallet,
+} from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import {
@@ -29,6 +46,7 @@ import {
   type StaffMember,
 } from '../lib/staff'
 import { censusReportUrl, getSchoolPayroll, recordPayslip, type SchoolPayslip } from '../lib/payroll'
+import { getSchoolInsights, type SchoolInsights } from '../lib/insights'
 import { ApiError } from '../lib/api'
 
 type Props = {
@@ -52,19 +70,21 @@ export default function SchoolDashboard({ schoolName, onLogout }: Props) {
   const [staff, setStaff] = useState<StaffMember[] | null>(null)
   const [leave, setLeave] = useState<SchoolLeaveRequest[] | null>(null)
   const [payroll, setPayroll] = useState<SchoolPayslip[] | null>(null)
+  const [insights, setInsights] = useState<SchoolInsights | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [checkoutBusy, setCheckoutBusy] = useState(false)
   const [newClassroomOpen, setNewClassroomOpen] = useState(false)
 
   const load = () => {
-    Promise.all([getSchoolOverview(), getBillingStatus(), getInvoices(), getSchoolStaff(), getSchoolLeave(), getSchoolPayroll()])
-      .then(([o, b, i, s, l, p]) => {
+    Promise.all([getSchoolOverview(), getBillingStatus(), getInvoices(), getSchoolStaff(), getSchoolLeave(), getSchoolPayroll(), getSchoolInsights()])
+      .then(([o, b, i, s, l, p, ins]) => {
         setOverview(o)
         setBilling(b)
         setInvoices(i)
         setStaff(s)
         setLeave(l)
         setPayroll(p)
+        setInsights(ins)
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load your school.'))
   }
@@ -188,6 +208,8 @@ export default function SchoolDashboard({ schoolName, onLogout }: Props) {
               )}
             </section>
 
+            {insights && <InsightsSection insights={insights} />}
+
             {invoices && invoices.length > 0 && <InvoicesSection invoices={invoices} />}
 
             {staff && staff.length > 0 && <StaffSection staff={staff} onChanged={load} />}
@@ -292,6 +314,32 @@ function NewClassroomForm({ onCreated }: { onCreated: () => void }) {
       </div>
       {error && <p className="mt-2 text-[12px] font-bold text-tomato">{error}</p>}
     </form>
+  )
+}
+
+function InsightsSection({ insights }: { insights: SchoolInsights }) {
+  const tiles = [
+    { icon: Users, label: 'Enrolled', value: `${insights.enrolledChildren}`, sub: `${insights.classroomCount} classroom${insights.classroomCount === 1 ? '' : 's'}` },
+    { icon: CalendarCheck, label: 'Attendance', value: insights.attendanceRate === null ? '—' : `${insights.attendanceRate}%`, sub: insights.attendanceRate === null ? 'No records yet' : 'present rate' },
+    { icon: Award, label: 'Average grade', value: insights.averageGrade === null ? '—' : `${insights.averageGrade}%`, sub: insights.averageGrade === null ? 'No grades yet' : 'across assessments' },
+    { icon: BookOpen, label: 'Overdue loans', value: `${insights.overdueLoans}`, sub: 'library books' },
+    { icon: Wallet, label: 'Revenue', value: money(insights.totalRevenueKobo), sub: 'received to date' },
+    { icon: Banknote, label: 'Payroll', value: money(insights.totalPayrollKobo), sub: 'paid to date' },
+  ]
+
+  return (
+    <section className="mt-6 rounded-[26px] bg-white p-6">
+      <h2 className="font-display text-xl font-bold">Insights</h2>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {tiles.map((t) => (
+          <div key={t.label} className="rounded-2xl bg-cream p-4">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white"><t.icon className="size-4" /></span>
+            <p className="mt-2.5 font-display text-2xl font-bold">{t.value}</p>
+            <p className="text-[12px] font-extrabold text-muted">{t.label} · {t.sub}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 

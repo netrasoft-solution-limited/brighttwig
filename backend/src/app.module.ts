@@ -9,6 +9,7 @@ import { validateEnv } from './config/env'
 import { FinanceModule } from './finance/finance.controller'
 import { GradingModule } from './grading/grading.controller'
 import { HealthController } from './health/health.controller'
+import { InsightsModule } from './insights/insights.controller'
 import { LessonsModule } from './lessons/lessons.controller'
 import { LibraryModule } from './library/library.controller'
 import { MessagesModule } from './messages/messages.controller'
@@ -44,6 +45,7 @@ import { TutorsModule } from './tutors/tutors.controller'
     LibraryModule,
     PayrollModule,
     ComplianceModule,
+    InsightsModule,
   ],
   controllers: [HealthController],
 })
