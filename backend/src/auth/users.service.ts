@@ -40,7 +40,7 @@ export class UsersService {
       role: 'parent' as const,
       parentName: user.parentName,
       email: user.email,
-      children: children.map((c) => ({ id: c.id, name: c.name, class: c.class, streak: c.streak, avatarUrl: c.avatarUrl })),
+      children: children.map((c) => ({ id: c.id, name: c.name, class: c.class, streak: c.streak, avatarUrl: c.avatarUrl, hasClassroom: c.classroomId !== null })),
     }
   }
 }

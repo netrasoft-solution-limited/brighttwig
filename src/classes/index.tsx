@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react'
-import { BookOpen, Calendar, Check, Loader2, Lock, School, Sparkles } from 'lucide-react'
+import { BookOpen, Calendar, Check, Loader2, Lock, School, Sparkles, Users } from 'lucide-react'
 
 import { Sidebar } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/components/Sidebar'
 import { CLASS_INFO } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/index'
 import LessonPlayer from '../lesson-player'
-import { joinClassroom } from '../lib/classroom'
+import { getAvailableTutors, joinClassroom, joinTutorClassroom, type AvailableTutor } from '../lib/classroom'
 import { getLessons, type Lesson } from '../lib/lessons'
 import { getChildLibrary, type ChildLoan } from '../lib/library'
 import { getChildTimetable, minutesToClock, DAY_NAMES, type ChildTimetable } from '../lib/timetable'
@@ -43,6 +43,8 @@ export default function Classes({
   const [joinBusy, setJoinBusy] = useState(false)
   const [joinError, setJoinError] = useState<string | null>(null)
   const [joinedName, setJoinedName] = useState<string | null>(null)
+  const [showCodeForm, setShowCodeForm] = useState(false)
+  const hasClassroom = kids.find((k) => k.id === childId)?.hasClassroom ?? false
   const [timetable, setTimetable] = useState<ChildTimetable | null>(null)
   const [loans, setLoans] = useState<ChildLoan[]>([])
 
@@ -164,29 +166,51 @@ export default function Classes({
             <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cream"><School className="size-5" strokeWidth={2.5} /></span>
             <div>
               <h2 className="font-display text-lg font-bold">Your teacher's classroom</h2>
-              <p className="text-[13px] font-bold text-muted">Got a code from school? Link it to share {childName}'s progress.</p>
+              <p className="text-[13px] font-bold text-muted">
+                {hasClassroom || joinedName ? `Linked to share ${childName}'s progress.` : `Find a BrightTwig tutor, or link a code from school.`}
+              </p>
             </div>
           </div>
 
           {joinedName ? (
             <p className="mt-4 text-[14px] font-bold text-leaf">Joined {joinedName}.</p>
+          ) : hasClassroom ? (
+            <p className="mt-4 text-[14px] font-bold text-leaf">✓ Connected to a classroom.</p>
           ) : (
-            <form className="mt-4 flex flex-wrap gap-3" onSubmit={join}>
-              <input
-                name="code"
-                placeholder="e.g. K7Q2P9"
-                maxLength={6}
-                required
-                className="w-40 rounded-2xl border-2 border-transparent bg-cream px-4 py-2.5 text-[15px] font-bold uppercase tracking-[0.1em] text-navy outline-none placeholder:normal-case placeholder:tracking-normal placeholder:text-faded focus:border-navy"
+            <>
+              <TutorBrowser
+                childId={childId}
+                childName={childName}
+                childClass={childClass}
+                onJoined={(name) => {
+                  setJoinedName(name)
+                  loadTimetable()
+                }}
               />
-              <button
-                type="submit"
-                disabled={joinBusy}
-                className="flex items-center gap-2 whitespace-nowrap rounded-full bg-navy px-4 py-2.5 text-[13px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
-              >
-                {joinBusy && <Loader2 className="size-3.5 animate-spin" />} Join classroom
-              </button>
-            </form>
+
+              {showCodeForm ? (
+                <form className="mt-4 flex flex-wrap gap-3" onSubmit={join}>
+                  <input
+                    name="code"
+                    placeholder="e.g. K7Q2P9"
+                    maxLength={6}
+                    required
+                    className="w-40 rounded-2xl border-2 border-transparent bg-cream px-4 py-2.5 text-[15px] font-bold uppercase tracking-[0.1em] text-navy outline-none placeholder:normal-case placeholder:tracking-normal placeholder:text-faded focus:border-navy"
+                  />
+                  <button
+                    type="submit"
+                    disabled={joinBusy}
+                    className="flex items-center gap-2 whitespace-nowrap rounded-full bg-navy px-4 py-2.5 text-[13px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+                  >
+                    {joinBusy && <Loader2 className="size-3.5 animate-spin" />} Join classroom
+                  </button>
+                </form>
+              ) : (
+                <button onClick={() => setShowCodeForm(true)} className="mt-4 text-[13px] font-bold text-muted hover:text-navy">
+                  Got a code from school instead?
+                </button>
+              )}
+            </>
           )}
           {joinError && (
             <div role="alert" className="mt-3 rounded-2xl bg-tomato/10 px-4 py-3 text-[13px] font-bold text-tomato">
@@ -262,6 +286,80 @@ export default function Classes({
           })}
         </ul>
       </main>
+    </div>
+  )
+}
+
+function TutorBrowser({
+  childId,
+  childName,
+  childClass,
+  onJoined,
+}: {
+  childId: string
+  childName: string
+  childClass: number
+  onJoined: (classroomName: string) => void
+}) {
+  const [tutors, setTutors] = useState<AvailableTutor[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  useEffect(() => {
+    setTutors(null)
+    setError(null)
+    getAvailableTutors(childClass)
+      .then(setTutors)
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load tutors.'))
+  }, [childClass])
+
+  const choose = async (classroomId: string) => {
+    setBusyId(classroomId)
+    setError(null)
+    try {
+      const { classroomName } = await joinTutorClassroom(childId, classroomId)
+      onJoined(classroomName)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t join that tutor’s class.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      {error && (
+        <div role="alert" className="mb-3 rounded-2xl bg-tomato/10 px-4 py-3 text-[13px] font-bold text-tomato">
+          {error}
+        </div>
+      )}
+      {!tutors ? (
+        <p className="text-[13px] font-semibold text-muted">Looking for a BrightTwig tutor for {childName}…</p>
+      ) : tutors.length === 0 ? (
+        <p className="text-[13px] font-semibold text-muted">No BrightTwig tutor is taking Class {childClass} right now — check back soon, or link a school code below.</p>
+      ) : (
+        <ul className="space-y-2.5">
+          {tutors.map((t) => (
+            <li key={t.classroomId} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream p-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white"><Users className="size-4" /></span>
+                <div className="min-w-0">
+                  <p className="text-[14px] font-extrabold">{t.tutorName}{t.title ? ` · ${t.title}` : ''}</p>
+                  {t.bio && <p className="text-[12px] font-semibold text-muted">{t.bio}</p>}
+                  <p className="text-[11px] font-bold text-faded">{t.enrolledCount} famil{t.enrolledCount === 1 ? 'y' : 'ies'} learning already</p>
+                </div>
+              </div>
+              <button
+                onClick={() => choose(t.classroomId)}
+                disabled={busyId !== null}
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-navy px-3.5 py-2 text-[12px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+              >
+                {busyId === t.classroomId && <Loader2 className="size-3.5 animate-spin" />} Choose this tutor
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

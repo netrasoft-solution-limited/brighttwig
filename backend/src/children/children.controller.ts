@@ -22,12 +22,13 @@ class ClaimBody {
   code!: string
 }
 
-const summarize = (c: { id: string; name: string; class: number; streak: number; avatarUrl: string | null }) => ({
+const summarize = (c: { id: string; name: string; class: number; streak: number; avatarUrl: string | null; classroomId: string | null }) => ({
   id: c.id,
   name: c.name,
   class: c.class,
   streak: c.streak,
   avatarUrl: c.avatarUrl,
+  hasClassroom: c.classroomId !== null,
 })
 
 @Controller('children')

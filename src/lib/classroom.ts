@@ -28,3 +28,16 @@ export function joinClassroom(childId: string, code: string): Promise<{ classroo
     body: JSON.stringify({ code }),
   })
 }
+
+export type AvailableTutor = { classroomId: string; tutorName: string; title: string | null; bio: string | null; enrolledCount: number }
+
+export function getAvailableTutors(classLevel: number): Promise<AvailableTutor[]> {
+  return api<AvailableTutor[]>(`/classroom/tutors?classLevel=${classLevel}`)
+}
+
+export function joinTutorClassroom(childId: string, classroomId: string): Promise<{ classroomName: string }> {
+  return api<{ classroomName: string }>(`/children/${childId}/classroom/join-tutor`, {
+    method: 'POST',
+    body: JSON.stringify({ classroomId }),
+  })
+}

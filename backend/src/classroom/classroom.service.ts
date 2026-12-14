@@ -58,6 +58,41 @@ export class ClassroomService {
     return { classroomName: classroom.name }
   }
 
+  /** For a parent with no tutor yet: every BrightTwig tutor's own cohort (never a school's) at a class level,
+   * least-enrolled first, so a parent picking one naturally spreads across tutors rather than piling onto one. */
+  async listTutors(classLevel: number) {
+    const classrooms = await this.prisma.classroom.findMany({
+      where: { classLevel, schoolId: null, teacherId: { not: null } },
+      include: { teacher: { select: { parentName: true, title: true, bio: true } }, children: { select: { id: true } } },
+    })
+    return classrooms
+      .filter((c) => c.teacher)
+      .map((c) => ({
+        classroomId: c.id,
+        tutorName: c.teacher!.parentName,
+        title: c.teacher!.title,
+        bio: c.teacher!.bio,
+        enrolledCount: c.children.length,
+      }))
+      .sort((a, b) => a.enrolledCount - b.enrolledCount)
+  }
+
+  /** Links a parent's chosen child straight to a tutor's cohort by id — never a school's, which stays code-only. */
+  async joinTutorClassroom(parentUserId: string, childId: string, classroomId: string) {
+    const classroom = await this.prisma.classroom.findUnique({ where: { id: classroomId } })
+    if (!classroom || classroom.schoolId !== null) throw new NotFoundException('That tutor cohort isn’t available.')
+
+    const child = await this.children.assertOwned(parentUserId, childId)
+    if (child.class !== classroom.classLevel) {
+      throw new ConflictException(
+        `This tutor teaches Class ${classroom.classLevel}; ${child.name} is in Class ${child.class}.`,
+      )
+    }
+
+    await this.prisma.child.update({ where: { id: child.id }, data: { classroomId: classroom.id } })
+    return { classroomName: classroom.name }
+  }
+
   async rosterFor(teacherId: string) {
     const classroom = await this.prisma.classroom.findUnique({ where: { teacherId } })
     if (!classroom) throw new NotFoundException('No classroom set up yet.')
