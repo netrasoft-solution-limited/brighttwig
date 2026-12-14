@@ -111,21 +111,11 @@
     window.addEventListener('load', function () {
       setTimeout(function () {
         if (dismissed()) return
-        // iOS has no API to trigger "Add to Home Screen" directly — the closest
-        // real action is opening the system share sheet it lives in, via the
-        // Web Share API (supported since iOS 12.2). Older iOS without it falls
-        // back to plain instructions pointing at Safari's own Share icon.
-        var canShare = typeof navigator.share === 'function'
-        render(
-          canShare
-            ? 'Tap Install, then choose "Add to Home Screen" from the menu that opens.'
-            : 'Tap the Share icon below, then "Add to Home Screen" — for quick access, no browser bar.',
-          canShare
-            ? function () {
-                navigator.share({ title: 'BrightTwig', url: location.origin + '/pages/brighttwig/' }).catch(function () {})
-              }
-            : null,
-        )
+        // iOS has no API to trigger "Add to Home Screen" at all — not even via
+        // the Web Share API (tried that; the resulting sheet doesn't include
+        // it — that action only exists in Safari's own Share button, never in
+        // a sheet a page opens itself). The manual route is the only one.
+        render('Tap the Share icon in Safari’s toolbar below, then "Add to Home Screen" — for quick access, no browser bar.')
       }, 1200)
     })
     return
