@@ -1,0 +1,17 @@
+{
+  "name": "BrightTwig",
+  "short_name": "BrightTwig",
+  "description": "Hands-on coding, Arduino and tech classes for kids, with school management built in.",
+  "start_url": "/pages/brighttwig/",
+  "scope": "/pages/brighttwig/",
+  "display": "standalone",
+  "background_color": "#fff7ea",
+  "theme_color": "#fff7ea",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

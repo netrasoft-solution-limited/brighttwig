@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BrightTwig</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#fff7ea" />
     <style>
       html,
       body,
@@ -16,5 +20,12 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/sWNdg2vkasKoa2s3xbMBrv.design/__mp-prototype-entry.tsx"></script>
+    <script>
+      // Skip in local dev: a cached service worker is more confusing than
+      // useful while actively changing code — only register on a real deploy.
+      if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'))
+      }
+    </script>
   </body>
 </html>
