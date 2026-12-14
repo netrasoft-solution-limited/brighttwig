@@ -21,7 +21,7 @@ export function Hero({ onStart, onLogin }: { onStart?: () => void; onLogin?: () 
           ))}
         </nav>
         <div className="flex items-center gap-5">
-          <button onClick={onLogin} className="hidden text-[15px] font-bold text-white/90 transition-colors duration-150 hover:text-white sm:block">
+          <button onClick={onLogin} className="whitespace-nowrap text-[14px] font-bold text-white/90 transition-colors duration-150 hover:text-white sm:text-[15px]">
             Log in
           </button>
           <button onClick={onStart} className="flex items-center gap-2.5 whitespace-nowrap rounded-full bg-sun py-2 pl-5 pr-2 text-[15px] font-extrabold text-navy transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
