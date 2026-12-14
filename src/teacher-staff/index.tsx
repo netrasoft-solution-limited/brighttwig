@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 
 import { getMyLeave, getMyProfile, requestLeave, updateMyProfile, type LeaveRequest, type TeacherProfile } from '../lib/staff'
+import { getMyPayslips, type Payslip } from '../lib/payroll'
 import { ApiError } from '../lib/api'
+
+const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString()}`
 
 type Props = {
   onBack?: () => void
@@ -17,11 +20,13 @@ const LEAVE_STATUS_COLOR: Record<string, string> = {
 export default function TeacherStaff({ onBack }: Props) {
   const [profile, setProfile] = useState<TeacherProfile | null>(null)
   const [leave, setLeave] = useState<LeaveRequest[] | null>(null)
+  const [payslips, setPayslips] = useState<Payslip[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = () => {
     getMyProfile().then(setProfile).catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load your profile.'))
     getMyLeave().then(setLeave).catch(() => undefined)
+    getMyPayslips().then(setPayslips).catch(() => undefined)
   }
 
   useEffect(load, [])
@@ -74,6 +79,28 @@ export default function TeacherStaff({ onBack }: Props) {
                 </ul>
               )}
             </section>
+
+            {payslips && payslips.length > 0 && (
+              <section className="mt-5 rounded-[26px] bg-white p-6">
+                <h2 className="font-display text-xl font-bold">Payslips</h2>
+                <ul className="mt-4 space-y-2.5">
+                  {payslips.map((p) => (
+                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream p-3.5">
+                      <div>
+                        <p className="text-[13px] font-extrabold">
+                          {new Date(p.periodStart).toLocaleDateString()} – {new Date(p.periodEnd).toLocaleDateString()}
+                        </p>
+                        <p className="text-[12px] font-semibold text-muted">
+                          Paid {new Date(p.paidAt).toLocaleDateString()}
+                          {p.note ? ` · ${p.note}` : ''}
+                        </p>
+                      </div>
+                      <p className="text-[13px] font-extrabold">{naira(p.netKobo)}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </>
         )}
       </main>

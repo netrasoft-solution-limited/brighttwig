@@ -78,6 +78,7 @@ model User {
   sentMessages  Message[]
   school        School?             @relation(fields: [schoolId], references: [id], onDelete: SetNull)
   leaveRequests LeaveRequest[]
+  payslips      Payslip[]
 
   @@index([schoolId])
 }
@@ -86,6 +87,24 @@ enum LeaveStatus {
   PENDING
   APPROVED
   DECLINED
+}
+
+/// A record of a staff member's pay for one period — kept for the school's own books, not
+/// a real disbursement: BrightTwig doesn't move money or calculate PAYE/pension for staff.
+model Payslip {
+  id             String   @id @default(uuid()) @db.Uuid
+  teacherId      String   @db.Uuid
+  periodStart    DateTime
+  periodEnd      DateTime
+  grossKobo      Int
+  deductionsKobo Int      @default(0)
+  note           String?
+  paidAt         DateTime
+  createdAt      DateTime @default(now())
+
+  teacher User @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId])
 }
 
 model LeaveRequest {

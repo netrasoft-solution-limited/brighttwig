@@ -28,6 +28,7 @@ import {
   type SchoolLeaveRequest,
   type StaffMember,
 } from '../lib/staff'
+import { censusReportUrl, getSchoolPayroll, recordPayslip, type SchoolPayslip } from '../lib/payroll'
 import { ApiError } from '../lib/api'
 
 type Props = {
@@ -50,18 +51,20 @@ export default function SchoolDashboard({ schoolName, onLogout }: Props) {
   const [invoices, setInvoices] = useState<Invoice[] | null>(null)
   const [staff, setStaff] = useState<StaffMember[] | null>(null)
   const [leave, setLeave] = useState<SchoolLeaveRequest[] | null>(null)
+  const [payroll, setPayroll] = useState<SchoolPayslip[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [checkoutBusy, setCheckoutBusy] = useState(false)
   const [newClassroomOpen, setNewClassroomOpen] = useState(false)
 
   const load = () => {
-    Promise.all([getSchoolOverview(), getBillingStatus(), getInvoices(), getSchoolStaff(), getSchoolLeave()])
-      .then(([o, b, i, s, l]) => {
+    Promise.all([getSchoolOverview(), getBillingStatus(), getInvoices(), getSchoolStaff(), getSchoolLeave(), getSchoolPayroll()])
+      .then(([o, b, i, s, l, p]) => {
         setOverview(o)
         setBilling(b)
         setInvoices(i)
         setStaff(s)
         setLeave(l)
+        setPayroll(p)
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load your school.'))
   }
@@ -105,9 +108,17 @@ export default function SchoolDashboard({ schoolName, onLogout }: Props) {
     <div className="min-h-full bg-cream font-sans text-navy antialiased">
       <header className="flex items-center justify-between px-5 py-6 sm:px-10">
         <Logo />
-        <button onClick={onLogout} className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[13px] font-extrabold transition-colors duration-150 hover:bg-sun-soft">
-          <LogOut className="size-3.5" strokeWidth={3} /> Log out
-        </button>
+        <div className="flex items-center gap-2">
+          <a
+            href={censusReportUrl()}
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[13px] font-extrabold transition-colors duration-150 hover:bg-sun-soft"
+          >
+            <Download className="size-3.5" strokeWidth={3} /> Census report
+          </a>
+          <button onClick={onLogout} className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[13px] font-extrabold transition-colors duration-150 hover:bg-sun-soft">
+            <LogOut className="size-3.5" strokeWidth={3} /> Log out
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto max-w-[960px] px-5 pb-16 sm:px-10">
@@ -180,6 +191,8 @@ export default function SchoolDashboard({ schoolName, onLogout }: Props) {
             {invoices && invoices.length > 0 && <InvoicesSection invoices={invoices} />}
 
             {staff && staff.length > 0 && <StaffSection staff={staff} onChanged={load} />}
+
+            {staff && staff.length > 0 && <PayrollSection staff={staff} payroll={payroll ?? []} onChanged={load} />}
 
             {leave && leave.length > 0 && <LeaveSection requests={leave} onChanged={load} />}
 
@@ -424,6 +437,122 @@ function StaffSection({ staff, onChanged }: { staff: StaffMember[]; onChanged: (
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+function PayrollSection({ staff, payroll, onChanged }: { staff: StaffMember[]; payroll: SchoolPayslip[]; onChanged: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    const teacherId = String(form.get('teacherId') ?? '')
+    const periodStart = String(form.get('periodStart') ?? '')
+    const periodEnd = String(form.get('periodEnd') ?? '')
+    const paidAt = String(form.get('paidAt') ?? '')
+    const grossNaira = Number(form.get('gross'))
+    const deductionsNaira = Number(form.get('deductions') || 0)
+    const note = String(form.get('note') ?? '').trim()
+    if (!teacherId || !periodStart || !periodEnd || !paidAt || !grossNaira) return
+    setBusy(true)
+    setError(null)
+    try {
+      await recordPayslip({
+        teacherId,
+        periodStart,
+        periodEnd,
+        paidAt,
+        grossKobo: Math.round(grossNaira * 100),
+        deductionsKobo: Math.round(deductionsNaira * 100),
+        note: note || undefined,
+      })
+      setOpen(false)
+      onChanged()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t record that payslip.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="mt-5 rounded-[26px] bg-white p-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-display text-xl font-bold">Payroll</h2>
+        <button
+          onClick={() => setOpen((v) => !v)}
+          className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-cream px-3.5 py-2 text-[12px] font-extrabold transition-colors duration-150 hover:bg-sun-soft"
+        >
+          <Plus className="size-3.5" strokeWidth={3} /> Record payslip
+        </button>
+      </div>
+      <p className="mt-1 text-[12px] font-semibold text-muted">Salary records for your own books — BrightTwig doesn’t move money or calculate tax/pension.</p>
+
+      {open && (
+        <form onSubmit={submit} className="mt-4 rounded-2xl bg-cream p-4">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <select name="teacherId" required defaultValue="" className="rounded-2xl border-2 border-transparent bg-white px-4 py-2.5 text-[14px] font-bold text-navy outline-none focus:border-navy">
+              <option value="" disabled>Staff member…</option>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+            <input name="note" placeholder="Note (optional)" className="rounded-2xl border-2 border-transparent bg-white px-4 py-2.5 text-[14px] font-semibold text-navy outline-none placeholder:text-faded focus:border-navy" />
+            <label className="block">
+              <span className="text-[12px] font-extrabold text-muted">Period start</span>
+              <input name="periodStart" type="date" required className="mt-1 w-full rounded-2xl border-2 border-transparent bg-white px-4 py-2.5 text-[14px] font-bold text-navy outline-none focus:border-navy" />
+            </label>
+            <label className="block">
+              <span className="text-[12px] font-extrabold text-muted">Period end</span>
+              <input name="periodEnd" type="date" required className="mt-1 w-full rounded-2xl border-2 border-transparent bg-white px-4 py-2.5 text-[14px] font-bold text-navy outline-none focus:border-navy" />
+            </label>
+            <label className="block">
+              <span className="text-[12px] font-extrabold text-muted">Gross (₦)</span>
+              <input name="gross" type="number" min={0} step="0.01" required className="mt-1 w-full rounded-2xl border-2 border-transparent bg-white px-4 py-2.5 text-[14px] font-bold text-navy outline-none focus:border-navy" />
+            </label>
+            <label className="block">
+              <span className="text-[12px] font-extrabold text-muted">Deductions (₦)</span>
+              <input name="deductions" type="number" min={0} step="0.01" defaultValue={0} className="mt-1 w-full rounded-2xl border-2 border-transparent bg-white px-4 py-2.5 text-[14px] font-bold text-navy outline-none focus:border-navy" />
+            </label>
+            <label className="block sm:col-span-2">
+              <span className="text-[12px] font-extrabold text-muted">Paid on</span>
+              <input name="paidAt" type="date" required className="mt-1 w-full rounded-2xl border-2 border-transparent bg-white px-4 py-2.5 text-[14px] font-bold text-navy outline-none focus:border-navy" />
+            </label>
+          </div>
+          {error && <p className="mt-2 text-[12px] font-bold text-tomato">{error}</p>}
+          <button
+            type="submit"
+            disabled={busy}
+            className="mt-3 flex items-center gap-1.5 whitespace-nowrap rounded-full bg-navy px-4 py-2.5 text-[13px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+          >
+            {busy && <Loader2 className="size-3.5 animate-spin" />} Record
+          </button>
+        </form>
+      )}
+
+      {payroll.length === 0 ? (
+        <p className="mt-4 text-[14px] font-semibold text-muted">No payslips recorded yet.</p>
+      ) : (
+        <ul className="mt-4 space-y-2.5">
+          {payroll.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream p-3.5">
+              <div>
+                <p className="text-[13px] font-extrabold">
+                  {p.teacherName} · {new Date(p.periodStart).toLocaleDateString()} – {new Date(p.periodEnd).toLocaleDateString()}
+                </p>
+                <p className="text-[12px] font-semibold text-muted">
+                  Paid {new Date(p.paidAt).toLocaleDateString()}
+                  {p.note ? ` · ${p.note}` : ''}
+                </p>
+              </div>
+              <p className="text-[13px] font-extrabold">{money(p.netKobo)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

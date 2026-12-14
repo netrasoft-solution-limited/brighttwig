@@ -4,6 +4,7 @@ import { AttendanceModule } from './attendance/attendance.controller'
 import { AuthModule } from './auth/auth.module'
 import { ChildrenModule } from './children/children.controller'
 import { ClassroomModule } from './classroom/classroom.controller'
+import { ComplianceModule } from './compliance/compliance.controller'
 import { validateEnv } from './config/env'
 import { FinanceModule } from './finance/finance.controller'
 import { GradingModule } from './grading/grading.controller'
@@ -13,6 +14,7 @@ import { LibraryModule } from './library/library.controller'
 import { MessagesModule } from './messages/messages.controller'
 import { OpsModule } from './ops/ops.controller'
 import { PaymentsModule } from './payments/payments.controller'
+import { PayrollModule } from './payroll/payroll.controller'
 import { PrismaModule } from './prisma/prisma.service'
 import { SchoolsModule } from './schools/schools.controller'
 import { StaffModule } from './staff/staff.controller'
@@ -40,6 +42,8 @@ import { TutorsModule } from './tutors/tutors.controller'
     StaffModule,
     TutorsModule,
     LibraryModule,
+    PayrollModule,
+    ComplianceModule,
   ],
   controllers: [HealthController],
 })
