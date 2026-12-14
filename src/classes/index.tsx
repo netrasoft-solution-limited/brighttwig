@@ -11,7 +11,7 @@ import { getChildTimetable, minutesToClock, DAY_NAMES, type ChildTimetable } fro
 import { ApiError } from '../lib/api'
 import type { ChildSummary } from '../lib/auth'
 
-type Tab = 'home' | 'classes' | 'reports' | 'messages'
+type Tab = 'home' | 'classes' | 'reports' | 'messages' | 'settings'
 
 type Props = {
   childId: string

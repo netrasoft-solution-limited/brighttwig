@@ -62,6 +62,49 @@ export class BillingController {
   }
 }
 
+function requireParent(user: AuthUser) {
+  if (user.role !== 'PARENT') throw new ForbiddenException('Only a parent account can do this.')
+}
+
+@Controller('parent/billing')
+@UseGuards(AuthGuard)
+export class ParentBillingController {
+  constructor(private readonly paystack: PaystackService) {}
+
+  @Post('checkout')
+  async checkout(@CurrentUser() user: AuthUser) {
+    requireParent(user)
+    const { authorizationUrl, reference } = await this.paystack.initializeForParent(user.id, user.email)
+    return { authorizationUrl, reference }
+  }
+
+  @Post('verify')
+  async verify(@Body() body: VerifyBody, @CurrentUser() user: AuthUser) {
+    requireParent(user)
+    return this.paystack.verify(body.reference)
+  }
+
+  @Get('status')
+  status(@CurrentUser() user: AuthUser) {
+    requireParent(user)
+    return this.paystack.parentBillingStatusFor(user.id)
+  }
+
+  @Get('receipt/:reference')
+  async receipt(@Param() params: ReferenceParam, @CurrentUser() user: AuthUser, @Res() res: Response) {
+    requireParent(user)
+    const payment = await this.paystack.parentPaymentForReceipt(user.id, params.reference)
+    streamReceiptPdf(res, {
+      schoolName: payment.parentName,
+      title: `BrightTwig subscription — ${payment.billingPeriod.toLowerCase()}`,
+      reference: payment.reference,
+      paidAt: payment.paidAt,
+      items: [{ description: 'BrightTwig subscription', quantity: 1, unitAmountKobo: payment.amountKobo }],
+      totalKobo: payment.amountKobo,
+    })
+  }
+}
+
 @Controller('payments')
 export class WebhookController {
   constructor(private readonly paystack: PaystackService) {}
@@ -82,7 +125,7 @@ export class WebhookController {
 }
 
 @Module({
-  controllers: [BillingController, WebhookController],
+  controllers: [BillingController, ParentBillingController, WebhookController],
   providers: [PaystackService],
   exports: [PaystackService],
 })

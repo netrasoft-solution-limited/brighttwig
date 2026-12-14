@@ -37,26 +37,43 @@ export class PaystackService {
 
   async initialize(schoolId: string, contactEmail: string): Promise<{ authorizationUrl: string; reference: string }> {
     const amountKobo = await this.amountOwedKobo(schoolId)
-    return this.createCheckout(schoolId, contactEmail, amountKobo, 'school-dashboard')
+    return this.createCheckout({ schoolId }, contactEmail, amountKobo, 'school-dashboard')
   }
 
   /** Same checkout flow, for a specific invoice rather than the recurring subscription. */
   async initializeForInvoice(schoolId: string, invoiceId: string, contactEmail: string, amountKobo: number) {
-    return this.createCheckout(schoolId, contactEmail, amountKobo, 'school-dashboard', invoiceId)
+    return this.createCheckout({ schoolId }, contactEmail, amountKobo, 'school-dashboard', invoiceId)
+  }
+
+  /** The global consumer plan row — created with defaults the first time anyone asks, so the
+   * ops console always has something to edit rather than a missing-row error. */
+  async getOrCreateParentPlan() {
+    return this.prisma.parentPlan.upsert({ where: { id: 'global' }, create: { id: 'global' }, update: {} })
+  }
+
+  async setParentPlan(patch: { priceKobo?: number; billingPeriod?: 'MONTHLY' | 'TERMLY' | 'ANNUAL'; trialDays?: number | null }) {
+    await this.getOrCreateParentPlan()
+    return this.prisma.parentPlan.update({ where: { id: 'global' }, data: patch })
+  }
+
+  async initializeForParent(userId: string, contactEmail: string): Promise<{ authorizationUrl: string; reference: string }> {
+    const plan = await this.getOrCreateParentPlan()
+    if (!plan.priceKobo) throw new ConflictException('Pricing hasn’t been configured yet — check back soon.')
+    return this.createCheckout({ userId }, contactEmail, plan.priceKobo, 'parent-billing')
   }
 
   private async createCheckout(
-    schoolId: string,
+    payer: { schoolId?: string; userId?: string },
     contactEmail: string,
     amountKobo: number,
     returnScreen: string,
     invoiceId?: string,
   ): Promise<{ authorizationUrl: string; reference: string }> {
     const reference = randomToken(16)
-    await this.prisma.payment.create({ data: { schoolId, invoiceId, reference, amountKobo } })
+    await this.prisma.payment.create({ data: { schoolId: payer.schoolId, userId: payer.userId, invoiceId, reference, amountKobo } })
 
     if (this.config.get('PAYSTACK_MODE', { infer: true }) === 'simulated') {
-      this.logger.log(`[simulated paystack] initialized ${reference} for school ${schoolId}: ${amountKobo} kobo`)
+      this.logger.log(`[simulated paystack] initialized ${reference} for ${payer.schoolId ? `school ${payer.schoolId}` : `user ${payer.userId}`}: ${amountKobo} kobo`)
       return { authorizationUrl: `simulated://paystack/${reference}`, reference }
     }
 
@@ -113,7 +130,20 @@ export class PaystackService {
       return this.statusFor(reference)
     }
 
-    const school = await this.prisma.school.findUniqueOrThrow({ where: { id: payment.schoolId } })
+    if (payment.userId) {
+      const plan = await this.getOrCreateParentPlan()
+      const periodMs = PERIOD_MS[plan.billingPeriod]
+      await this.prisma.$transaction([
+        this.prisma.payment.update({ where: { id: payment.id }, data: { status: 'SUCCESS', paidAt: now } }),
+        this.prisma.user.update({
+          where: { id: payment.userId },
+          data: { subscriptionActive: true, subscriptionPeriodEnd: new Date(now.getTime() + periodMs) },
+        }),
+      ])
+      return this.statusFor(reference)
+    }
+
+    const school = await this.prisma.school.findUniqueOrThrow({ where: { id: payment.schoolId! } })
     const periodMs = PERIOD_MS[school.billingPeriod]
 
     await this.prisma.$transaction([
@@ -220,6 +250,46 @@ export class PaystackService {
         paidAt: p.paidAt?.toISOString() ?? null,
         refundedAmountKobo: p.refundedAmountKobo,
       })),
+    }
+  }
+
+  async parentBillingStatusFor(userId: string) {
+    const [user, plan, payments] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+      this.getOrCreateParentPlan(),
+      this.prisma.payment.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 10 }),
+    ])
+    return {
+      subscriptionActive: user.subscriptionActive,
+      subscriptionPeriodEnd: user.subscriptionPeriodEnd?.toISOString() ?? null,
+      trialEndsAt: user.trialEndsAt?.toISOString() ?? null,
+      plan: { priceKobo: plan.priceKobo, billingPeriod: plan.billingPeriod },
+      payments: payments.map((p) => ({
+        id: p.id,
+        reference: p.reference,
+        amountKobo: p.amountKobo,
+        status: p.status,
+        paidAt: p.paidAt?.toISOString() ?? null,
+        refundedAmountKobo: p.refundedAmountKobo,
+      })),
+    }
+  }
+
+  /** For a parent subscription-payment receipt: the payment, scoped to the parent who owns it. */
+  async parentPaymentForReceipt(userId: string, reference: string) {
+    const payment = await this.prisma.payment.findUnique({ where: { reference } })
+    if (!payment || payment.userId !== userId) throw new NotFoundException('Payment not found.')
+    if (payment.status !== 'SUCCESS' || !payment.paidAt) throw new ConflictException('This payment hasn’t succeeded yet.')
+    const [user, plan] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+      this.getOrCreateParentPlan(),
+    ])
+    return {
+      parentName: user.parentName,
+      reference: payment.reference,
+      paidAt: payment.paidAt.toISOString(),
+      amountKobo: payment.amountKobo,
+      billingPeriod: plan.billingPeriod,
     }
   }
 }

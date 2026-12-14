@@ -6,7 +6,7 @@ import { getUnreadCount } from '../../lib/messages'
 import type { ChildSummary } from '../../lib/auth'
 import { CLASS_INFO } from '../index'
 
-type Tab = 'home' | 'classes' | 'reports' | 'messages'
+type Tab = 'home' | 'classes' | 'reports' | 'messages' | 'settings'
 
 export function Sidebar({
   kids,
@@ -172,5 +172,5 @@ const NAV: { icon: typeof Home; label: string; tab?: Tab }[] = [
   { icon: BookOpen, label: 'Classes', tab: 'classes' },
   { icon: BarChart3, label: 'Reports', tab: 'reports' },
   { icon: MessageCircle, label: 'Messages', tab: 'messages' },
-  { icon: Settings, label: 'Settings' },
+  { icon: Settings, label: 'Settings', tab: 'settings' },
 ]

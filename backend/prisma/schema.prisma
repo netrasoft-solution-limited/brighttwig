@@ -71,6 +71,14 @@ model User {
   bio        String?
   staffSince DateTime?
 
+  /// Billing fields — only meaningful for PARENT accounts. Nothing here gates feature access
+  /// today (same as a school's PENDING status doesn't) — it's tracked and shown, not enforced.
+  subscriptionActive    Boolean   @default(false)
+  subscriptionPeriodEnd DateTime?
+  /// Computed once at signup from the ParentPlan's trialDays at that time, so a later change to
+  /// the global trial length never retroactively shortens or extends an existing parent's trial.
+  trialEndsAt            DateTime?
+
   children      Child[]
   sessions      Session[]
   resetCodes    PasswordResetCode[]
@@ -79,8 +87,20 @@ model User {
   school        School?             @relation(fields: [schoolId], references: [id], onDelete: SetNull)
   leaveRequests LeaveRequest[]
   payslips      Payslip[]
+  payments      Payment[]
 
   @@index([schoolId])
+}
+
+/// A single global row — BrightTwig's one consumer plan, set from the ops console rather than
+/// hardcoded, since the price is a real business decision, not a code decision.
+model ParentPlan {
+  id            String        @id @default("global")
+  priceKobo     Int           @default(0)
+  billingPeriod BillingPeriod @default(MONTHLY)
+  /// Null: no trial countdown shown at all — a parent just stays free until they choose to subscribe.
+  trialDays     Int?
+  updatedAt     DateTime      @updatedAt
 }
 
 enum LeaveStatus {
@@ -339,7 +359,10 @@ model TutorInvite {
 
 model Payment {
   id          String        @id @default(uuid()) @db.Uuid
-  schoolId    String        @db.Uuid
+  /// Exactly one of schoolId/userId is set — a school's subscription/invoice payment, or a
+  /// parent's own subscription payment.
+  schoolId    String?       @db.Uuid
+  userId      String?       @db.Uuid
   /// Set when this payment is for an invoice rather than the recurring subscription.
   invoiceId   String?       @db.Uuid
   /// Paystack transaction reference.
@@ -353,10 +376,12 @@ model Payment {
   refundedAt         DateTime?
   createdAt   DateTime      @default(now())
 
-  school  School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  school  School?  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   invoice Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
 
   @@index([schoolId])
+  @@index([userId])
   @@index([invoiceId])
 }
 

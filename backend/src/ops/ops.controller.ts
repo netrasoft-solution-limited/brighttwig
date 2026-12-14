@@ -145,6 +145,22 @@ class RefundBody {
   reason?: string
 }
 
+class UpdateParentPlanBody {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  priceKobo?: number
+
+  @IsOptional()
+  @IsIn(['MONTHLY', 'TERMLY', 'ANNUAL'])
+  billingPeriod?: BillingPeriod
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  trialDays?: number | null
+}
+
 @Controller('ops/schools')
 @UseGuards(OpsGuard)
 export class OpsController {
@@ -207,9 +223,25 @@ export class OpsPaymentsController {
   }
 }
 
+@Controller('ops/parent-plan')
+@UseGuards(OpsGuard)
+export class OpsParentPlanController {
+  constructor(private readonly paystack: PaystackService) {}
+
+  @Get()
+  get() {
+    return this.paystack.getOrCreateParentPlan()
+  }
+
+  @Patch()
+  update(@Body() body: UpdateParentPlanBody) {
+    return this.paystack.setParentPlan(body)
+  }
+}
+
 @Module({
   imports: [SchoolsModule, FinanceModule, PaymentsModule],
-  controllers: [OpsController, OpsInvoicesController, OpsPaymentsController],
+  controllers: [OpsController, OpsInvoicesController, OpsPaymentsController, OpsParentPlanController],
   providers: [OpsGuard],
 })
 export class OpsModule {}

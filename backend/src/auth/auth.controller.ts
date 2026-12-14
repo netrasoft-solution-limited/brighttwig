@@ -86,11 +86,15 @@ export class AuthController {
     }
 
     const passwordHash = await hashPassword(body.password)
+    const plan = await this.prisma.parentPlan.findUnique({ where: { id: 'global' } })
+    const trialEndsAt = plan?.trialDays ? new Date(Date.now() + plan.trialDays * 24 * 60 * 60_000) : null
+
     const user = await this.prisma.user.create({
       data: {
         parentName: body.parentName.trim(),
         email,
         passwordHash,
+        trialEndsAt,
         children: {
           create: { name: body.childName.trim(), class: body.childClass },
         },

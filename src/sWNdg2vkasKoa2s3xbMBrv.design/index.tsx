@@ -5,6 +5,7 @@ import SignUp, { type SignUpValues } from '../iLk8TBiCCthbFoRepvejnN.screen'
 import LogIn, { type LogInValues } from '../txTgE53PNAheqhCLAGJJ5f.screen'
 import Dashboard from '../gbvo3Zdnjw8ooqcraDBbhb.screen'
 import Classes from '../classes'
+import ParentSettings from '../parent-settings'
 import WeeklyReport from '../weekly-report'
 import AddChild from '../add-child'
 import TeacherDashboard from '../teacher-dashboard'
@@ -42,6 +43,7 @@ const WEEKLY_REPORT = 'weekly-report'
 const ADD_CHILD = 'add-child'
 const TEACHER_DASHBOARD = 'teacher-dashboard'
 const MESSAGES = 'messages'
+const PARENT_SETTINGS = 'parent-settings'
 const TEACHER_MESSAGES = 'teacher-messages'
 const SCHOOL_SIGN_UP = 'school-signup'
 const SCHOOL_DASHBOARD = 'school-dashboard'
@@ -59,7 +61,7 @@ const inviteTokenFromUrl = () => new URLSearchParams(window.location.search).get
 /** A tutor-invite email link lands here with `?tutorInviteToken=...`, ahead of any other screen. */
 const tutorInviteTokenFromUrl = () => new URLSearchParams(window.location.search).get('tutorInviteToken')
 
-const TAB_SCREEN = { home: DASHBOARD, classes: CLASSES, reports: WEEKLY_REPORT, messages: MESSAGES } as const
+const TAB_SCREEN = { home: DASHBOARD, classes: CLASSES, reports: WEEKLY_REPORT, messages: MESSAGES, settings: PARENT_SETTINGS } as const
 
 /** Every screen's own URL path, so the address bar reflects where you are and a refresh or the
  * browser's back/forward buttons land you back on the right one. Not every screen needs an entry
@@ -74,6 +76,7 @@ const SCREEN_PATH: Record<string, string> = {
   [ADD_CHILD]: '/add-child',
   [REPORT_CARD]: '/report-card',
   [MESSAGES]: '/messages',
+  [PARENT_SETTINGS]: '/settings',
   [TEACHER_DASHBOARD]: '/teacher',
   [TEACHER_MESSAGES]: '/teacher/messages',
   [TEACHER_ATTENDANCE]: '/teacher/attendance',
@@ -108,6 +111,10 @@ const pathFor = (screen: string) => {
 }
 
 const childIdFromUrl = () => new URLSearchParams(window.location.search).get('child')
+/** Paystack's callback always lands on the bare root (`billingReturn=<reference>`), regardless of
+ * which screen initiated checkout — so the landing-page redirect below needs to recognize it and
+ * send a parent back to Settings specifically, where the verification logic lives. */
+const hasBillingReturn = () => new URLSearchParams(window.location.search).has('billingReturn')
 
 /** The size every frame draws at, unless one exports its own. */
 export const viewport = 'web'
@@ -148,7 +155,7 @@ export default function Prototype({ start }: Props) {
       const fromUrl = childIdFromUrl()
       const valid = fromUrl && acc.children.some((c) => c.id === fromUrl)
       setSelectedChildId(valid ? fromUrl : (acc.children[0]?.id ?? null))
-      if (screen === LANDING) setScreen(DASHBOARD)
+      if (screen === LANDING) setScreen(hasBillingReturn() ? PARENT_SETTINGS : DASHBOARD)
       return
     }
     if (acc.role === 'teacher' || acc.role === 'tutor') {
@@ -479,6 +486,22 @@ export default function Prototype({ start }: Props) {
           onSelectChild={(id) => {
             setSelectedChildId(id)
             goChild(MESSAGES, id, { replace: true })
+          }}
+          onAddChild={() => go(ADD_CHILD)}
+          onAvatarUploaded={handleAvatarUploaded}
+          onLogout={handleLogout}
+        />
+      )
+    }
+    if (screen === PARENT_SETTINGS) {
+      return (
+        <ParentSettings
+          childId={child.id}
+          kids={account.children}
+          onNavigate={goTab}
+          onSelectChild={(id) => {
+            setSelectedChildId(id)
+            goChild(PARENT_SETTINGS, id, { replace: true })
           }}
           onAddChild={() => go(ADD_CHILD)}
           onAvatarUploaded={handleAvatarUploaded}

@@ -4,7 +4,7 @@ import { Sidebar } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/components/Sidebar'
 import { ThreadBody } from './ThreadBody'
 import type { ChildSummary } from '../lib/auth'
 
-type Tab = 'home' | 'classes' | 'reports' | 'messages'
+type Tab = 'home' | 'classes' | 'reports' | 'messages' | 'settings'
 
 type Props = {
   childId: string
