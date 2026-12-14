@@ -113,9 +113,13 @@
         if (dismissed()) return
         // iOS has no API to trigger "Add to Home Screen" at all — not even via
         // the Web Share API (tried that; the resulting sheet doesn't include
-        // it — that action only exists in Safari's own Share button, never in
-        // a sheet a page opens itself). The manual route is the only one.
-        render('Tap the Share icon in Safari’s toolbar below, then "Add to Home Screen" — for quick access, no browser bar.')
+        // it — that action only exists in each browser's own Share button,
+        // never in a sheet a page opens itself). The manual route is the only
+        // one, and every iOS browser is WebKit-based (Apple requires it, even
+        // for Chrome/Firefox/Edge there) so none of them expose it any other
+        // way — kept generic rather than naming Safari, since the Share icon's
+        // exact spot differs by browser.
+        render('Tap the Share icon in your browser’s toolbar, then "Add to Home Screen" — for quick access, no browser bar.')
       }, 1200)
     })
     return
