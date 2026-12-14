@@ -2,7 +2,6 @@ import { Body, ConflictException, Controller, Get, HttpCode, Post, Req, Res, Una
 import { IsEmail, IsInt, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator'
 import type { Request, Response } from 'express'
 import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from '../common/crypto'
-import { ClassroomService } from '../classroom/classroom.service'
 import { EmailService } from '../messaging/email.service'
 import { RateLimiter } from '../common/rate-limit'
 import { PrismaService } from '../prisma/prisma.service'
@@ -55,32 +54,6 @@ class SignUpBody {
   childClass!: number
 }
 
-class TeacherSignUpBody {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(120)
-  name!: string
-
-  @IsEmail()
-  @MaxLength(254)
-  email!: string
-
-  @IsString()
-  @MinLength(8, { message: 'Use at least 8 characters for your password.' })
-  @MaxLength(200)
-  password!: string
-
-  @IsString()
-  @MinLength(1)
-  @MaxLength(120)
-  classroomName!: string
-
-  @IsInt()
-  @Min(1)
-  @Max(5)
-  classLevel!: number
-}
-
 class LogInBody {
   @IsEmail()
   @MaxLength(254)
@@ -101,7 +74,6 @@ export class AuthController {
     private readonly limiter: RateLimiter,
     private readonly resetCodes: PasswordResetService,
     private readonly mail: EmailService,
-    private readonly classrooms: ClassroomService,
   ) {}
 
   @Post('signup')
@@ -124,26 +96,6 @@ export class AuthController {
         },
       },
     })
-
-    const session = await this.sessions.create(user.id, req)
-    this.sessions.setCookie(res, session.token, session.expiresAt)
-    return { account: await this.users.accountFor(user.id) }
-  }
-
-  @Post('teacher-signup')
-  @HttpCode(201)
-  async teacherSignUp(@Body() body: TeacherSignUpBody, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const email = body.email.trim().toLowerCase()
-    const existing = await this.prisma.user.findUnique({ where: { email } })
-    if (existing) {
-      throw new ConflictException('That email already has a BrightTwig account. Log in instead?')
-    }
-
-    const passwordHash = await hashPassword(body.password)
-    const user = await this.prisma.user.create({
-      data: { parentName: body.name.trim(), email, passwordHash, role: 'TEACHER' },
-    })
-    await this.classrooms.createForTeacher(user.id, body.classroomName.trim(), body.classLevel)
 
     const session = await this.sessions.create(user.id, req)
     this.sessions.setCookie(res, session.token, session.expiresAt)

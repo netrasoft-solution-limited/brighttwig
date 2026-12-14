@@ -10,12 +10,11 @@ type Props = Partial<typeof args> & {
   onSubmit?: (values: SignUpValues) => void
   onLogin?: () => void
   onHome?: () => void
-  onTeacher?: () => void
   errorMessage?: string
 }
 
 export default function SignUp(props: Props) {
-  const { state, parentName, email, childName, childClass, onSubmit, onLogin, onHome, onTeacher, errorMessage } = { ...args, ...props }
+  const { state, parentName, email, childName, childClass, onSubmit, onLogin, onHome, errorMessage } = { ...args, ...props }
   const [picked, setPicked] = useState(childClass)
   const submitting = state === 'submitting'
   const error = state === 'error'
@@ -97,12 +96,6 @@ export default function SignUp(props: Props) {
         Already have an account?{' '}
         <button onClick={onLogin} className="font-extrabold text-navy underline decoration-sun decoration-[3px] underline-offset-4">
           Log in
-        </button>
-      </p>
-      <p className="mt-2 text-center text-[13px] font-bold text-muted">
-        Teaching a class?{' '}
-        <button onClick={onTeacher} className="font-extrabold text-navy underline decoration-leaf decoration-[3px] underline-offset-4">
-          Set up your classroom
         </button>
       </p>
     </AuthShell>

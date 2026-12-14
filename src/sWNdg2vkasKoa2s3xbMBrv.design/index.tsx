@@ -7,7 +7,6 @@ import Dashboard from '../gbvo3Zdnjw8ooqcraDBbhb.screen'
 import Classes from '../classes'
 import WeeklyReport from '../weekly-report'
 import AddChild from '../add-child'
-import TeacherSignUp, { type TeacherSignUpValues } from '../teacher-signup'
 import TeacherDashboard from '../teacher-dashboard'
 import Messages from '../messages'
 import TeacherMessages from '../teacher-messages'
@@ -28,7 +27,6 @@ import {
   logOut,
   schoolSignUp,
   signUp,
-  teacherSignUp,
   type Account,
   type ChildSummary,
 } from '../lib/auth'
@@ -40,7 +38,6 @@ const DASHBOARD = 'gbvo3Zdnjw8ooqcraDBbhb'
 const CLASSES = 'classes'
 const WEEKLY_REPORT = 'weekly-report'
 const ADD_CHILD = 'add-child'
-const TEACHER_SIGN_UP = 'teacher-signup'
 const TEACHER_DASHBOARD = 'teacher-dashboard'
 const MESSAGES = 'messages'
 const TEACHER_MESSAGES = 'teacher-messages'
@@ -113,19 +110,6 @@ export default function Prototype({ start }: Props) {
     try {
       const created = await signUp(values)
       setIsNew(true)
-      enterAccount(created)
-    } catch (err) {
-      setSignUpError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const handleTeacherSignUp = async (values: TeacherSignUpValues) => {
-    setBusy(true)
-    setSignUpError(null)
-    try {
-      const created = await teacherSignUp(values)
       enterAccount(created)
     } catch (err) {
       setSignUpError(err instanceof Error ? err.message : 'Something went wrong. Try again.')
@@ -222,19 +206,6 @@ export default function Prototype({ start }: Props) {
         onSubmit={handleSignUp}
         onLogin={() => go(LOG_IN)}
         onHome={() => go(LANDING)}
-        onTeacher={() => go(TEACHER_SIGN_UP)}
-      />
-    )
-  }
-  if (screen === TEACHER_SIGN_UP) {
-    return (
-      <TeacherSignUp
-        busy={busy}
-        errorMessage={signUpError ?? undefined}
-        onSubmit={handleTeacherSignUp}
-        onLogin={() => go(LOG_IN)}
-        onHome={() => go(LANDING)}
-        onSchool={() => go(SCHOOL_SIGN_UP)}
       />
     )
   }

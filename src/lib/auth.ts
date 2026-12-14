@@ -57,20 +57,6 @@ export async function signUp(input: {
   return account
 }
 
-export async function teacherSignUp(input: {
-  name: string
-  email: string
-  password: string
-  classroomName: string
-  classLevel: number
-}): Promise<Account> {
-  const { account } = await api<{ account: Account }>('/auth/teacher-signup', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-  return account
-}
-
 export async function schoolSignUp(input: {
   schoolName: string
   adminName: string
