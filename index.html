@@ -21,10 +21,16 @@
     <div id="root"></div>
     <script type="module" src="/src/sWNdg2vkasKoa2s3xbMBrv.design/__mp-prototype-entry.tsx"></script>
     <script>
-      // Skip in local dev: a cached service worker is more confusing than
-      // useful while actively changing code — only register on a real deploy.
-      if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'))
+      // Skip both in local dev: a cached service worker (and an install nag)
+      // are more confusing than useful while actively changing code — only
+      // run either on a real deploy.
+      if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'))
+        }
+        var installScript = document.createElement('script')
+        installScript.src = '/install-prompt.js'
+        document.body.appendChild(installScript)
       }
     </script>
   </body>
