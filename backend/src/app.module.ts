@@ -9,6 +9,7 @@ import { FinanceModule } from './finance/finance.controller'
 import { GradingModule } from './grading/grading.controller'
 import { HealthController } from './health/health.controller'
 import { LessonsModule } from './lessons/lessons.controller'
+import { LibraryModule } from './library/library.controller'
 import { MessagesModule } from './messages/messages.controller'
 import { OpsModule } from './ops/ops.controller'
 import { PaymentsModule } from './payments/payments.controller'
@@ -38,6 +39,7 @@ import { TutorsModule } from './tutors/tutors.controller'
     FinanceModule,
     StaffModule,
     TutorsModule,
+    LibraryModule,
   ],
   controllers: [HealthController],
 })

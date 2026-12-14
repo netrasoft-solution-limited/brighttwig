@@ -131,6 +131,7 @@ model Child {
   messages    Message[]
   attendance  AttendanceRecord[]
   grades      Grade[]
+  loans       BookLoan[]
 
   @@index([parentId])
   @@index([classroomId])
@@ -161,6 +162,7 @@ model Classroom {
   attendance  AttendanceRecord[]
   assessments Assessment[]
   timetable   TimetableSlot[]
+  books       Book[]
 
   @@index([schoolId])
 }
@@ -227,6 +229,39 @@ model TimetableSlot {
   classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
 
   @@index([classroomId, dayOfWeek])
+}
+
+model Book {
+  id          String   @id @default(uuid()) @db.Uuid
+  classroomId String   @db.Uuid
+  title       String
+  author      String?
+  /// How many physical copies the classroom has in total.
+  copies      Int      @default(1)
+  createdAt   DateTime @default(now())
+
+  classroom Classroom  @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  loans     BookLoan[]
+
+  @@index([classroomId])
+}
+
+model BookLoan {
+  id         String    @id @default(uuid()) @db.Uuid
+  bookId     String    @db.Uuid
+  childId    String    @db.Uuid
+  borrowedAt DateTime  @default(now())
+  /// Two weeks out by default — set at loan time, not computed, so changing
+  /// the default later doesn't reach back and change existing loans.
+  dueAt      DateTime
+  /// Null while still out.
+  returnedAt DateTime?
+
+  book  Book  @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([bookId])
+  @@index([childId])
 }
 
 model School {

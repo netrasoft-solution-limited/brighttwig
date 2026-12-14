@@ -19,6 +19,7 @@ import TeacherGrading from '../teacher-grading'
 import ReportCard from '../report-card'
 import TeacherTimetable from '../teacher-timetable'
 import TeacherStaff from '../teacher-staff'
+import TeacherLibrary from '../teacher-library'
 import { getRoster } from '../lib/classroom'
 import {
   acceptTeacherInvite,
@@ -50,6 +51,7 @@ const TEACHER_ATTENDANCE = 'teacher-attendance'
 const TEACHER_GRADING = 'teacher-grading'
 const TEACHER_TIMETABLE = 'teacher-timetable'
 const TEACHER_STAFF = 'teacher-staff'
+const TEACHER_LIBRARY = 'teacher-library'
 const REPORT_CARD = 'report-card'
 
 /** A teacher-invite email link lands here with `?inviteToken=...`, ahead of any other screen. */
@@ -78,6 +80,7 @@ const SCREEN_PATH: Record<string, string> = {
   [TEACHER_GRADING]: '/teacher/grading',
   [TEACHER_TIMETABLE]: '/teacher/timetable',
   [TEACHER_STAFF]: '/teacher/staff',
+  [TEACHER_LIBRARY]: '/teacher/library',
   [SCHOOL_DASHBOARD]: '/school',
 }
 const PATH_SCREEN: Record<string, string> = Object.fromEntries(Object.entries(SCREEN_PATH).map(([s, p]) => [p, s]))
@@ -373,6 +376,7 @@ export default function Prototype({ start }: Props) {
         onGrading={() => go(TEACHER_GRADING)}
         onTimetable={() => go(TEACHER_TIMETABLE)}
         onMyProfile={() => go(TEACHER_STAFF)}
+        onLibrary={() => go(TEACHER_LIBRARY)}
       />
     )
   }
@@ -390,6 +394,9 @@ export default function Prototype({ start }: Props) {
   }
   if (screen === TEACHER_STAFF && (account?.role === 'teacher' || account?.role === 'tutor')) {
     return <TeacherStaff onBack={() => go(TEACHER_DASHBOARD)} />
+  }
+  if (screen === TEACHER_LIBRARY && (account?.role === 'teacher' || account?.role === 'tutor')) {
+    return <TeacherLibrary onBack={() => go(TEACHER_DASHBOARD)} />
   }
   if (screen === SCHOOL_DASHBOARD && account?.role === 'school_admin') {
     return <SchoolDashboard schoolName={account.school?.name ?? account.name} onLogout={handleLogout} />

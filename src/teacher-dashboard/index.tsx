@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Calendar, Camera, Check, ClipboardCheck, ClipboardList, Copy, Flame, LogOut, MessageCircle, TriangleAlert, UserRound } from 'lucide-react'
+import { BookOpen, Calendar, Camera, Check, ClipboardCheck, ClipboardList, Copy, Flame, LogOut, MessageCircle, TriangleAlert, UserRound } from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import { getRoster, type Roster } from '../lib/classroom'
@@ -13,10 +13,11 @@ type Props = {
   onTakeAttendance?: () => void
   onGrading?: () => void
   onTimetable?: () => void
+  onLibrary?: () => void
   onMyProfile?: () => void
 }
 
-export default function TeacherDashboard({ teacherName, onLogout, onMessageChild, onTakeAttendance, onGrading, onTimetable, onMyProfile }: Props) {
+export default function TeacherDashboard({ teacherName, onLogout, onMessageChild, onTakeAttendance, onGrading, onTimetable, onLibrary, onMyProfile }: Props) {
   const [roster, setRoster] = useState<Roster | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -115,6 +116,12 @@ export default function TeacherDashboard({ teacherName, onLogout, onMessageChild
                     className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 py-2 text-[12px] font-extrabold backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
                   >
                     <Calendar className="size-3.5" /> Timetable
+                  </button>
+                  <button
+                    onClick={onLibrary}
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/15 px-3.5 py-2 text-[12px] font-extrabold backdrop-blur-sm transition-colors duration-150 hover:bg-white/25"
+                  >
+                    <BookOpen className="size-3.5" /> Library
                   </button>
                   <button
                     onClick={onMyProfile}
