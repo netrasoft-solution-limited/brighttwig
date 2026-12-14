@@ -19,6 +19,7 @@ import TeacherGrading from '../teacher-grading'
 import ReportCard from '../report-card'
 import TeacherTimetable from '../teacher-timetable'
 import TeacherStaff from '../teacher-staff'
+import { getRoster } from '../lib/classroom'
 import {
   acceptTeacherInvite,
   acceptTutorInvite,
@@ -58,6 +59,53 @@ const tutorInviteTokenFromUrl = () => new URLSearchParams(window.location.search
 
 const TAB_SCREEN = { home: DASHBOARD, classes: CLASSES, reports: WEEKLY_REPORT, messages: MESSAGES } as const
 
+/** Every screen's own URL path, so the address bar reflects where you are and a refresh or the
+ * browser's back/forward buttons land you back on the right one. Not every screen needs an entry
+ * here — invite-accept screens stay token-driven, and the landing page is the root itself. */
+const SCREEN_PATH: Record<string, string> = {
+  [SIGN_UP]: '/sign-up',
+  [LOG_IN]: '/log-in',
+  [SCHOOL_SIGN_UP]: '/school-signup',
+  [DASHBOARD]: '/dashboard',
+  [CLASSES]: '/classes',
+  [WEEKLY_REPORT]: '/reports',
+  [ADD_CHILD]: '/add-child',
+  [REPORT_CARD]: '/report-card',
+  [MESSAGES]: '/messages',
+  [TEACHER_DASHBOARD]: '/teacher',
+  [TEACHER_MESSAGES]: '/teacher/messages',
+  [TEACHER_ATTENDANCE]: '/teacher/attendance',
+  [TEACHER_GRADING]: '/teacher/grading',
+  [TEACHER_TIMETABLE]: '/teacher/timetable',
+  [TEACHER_STAFF]: '/teacher/staff',
+  [SCHOOL_DASHBOARD]: '/school',
+}
+const PATH_SCREEN: Record<string, string> = Object.fromEntries(Object.entries(SCREEN_PATH).map(([s, p]) => [p, s]))
+
+/** The app is served both at the site root and at /pages/brighttwig/ (same bundle, either way) —
+ * figure out which one this load is under, once, so every path we build/parse strips the right prefix. */
+const BASE = (() => {
+  const p = window.location.pathname
+  return p === '/pages/brighttwig' || p.startsWith('/pages/brighttwig/') ? '/pages/brighttwig' : ''
+})()
+
+const stripTrailingSlash = (path: string) => (path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path)
+
+/** The screen for the current (or a given) URL, falling back to the landing page for anything unrecognized. */
+const screenFromPath = (pathname: string = window.location.pathname) => {
+  const suffix = stripTrailingSlash(pathname.slice(BASE.length)) || '/'
+  return PATH_SCREEN[suffix] ?? LANDING
+}
+
+/** Builds the full path (including the app's base) for a screen, e.g. `/pages/brighttwig/classes`. */
+const pathFor = (screen: string) => {
+  const suffix = SCREEN_PATH[screen]
+  if (!suffix) return BASE ? `${BASE}/` : '/'
+  return `${BASE}${suffix}`
+}
+
+const childIdFromUrl = () => new URLSearchParams(window.location.search).get('child')
+
 /** The size every frame draws at, unless one exports its own. */
 export const viewport = 'web'
 
@@ -67,7 +115,7 @@ export default function Prototype({ start }: Props) {
   const [inviteToken] = useState(inviteTokenFromUrl)
   const [tutorInviteToken] = useState(tutorInviteTokenFromUrl)
   const [screen, setScreen] = useState(() =>
-    inviteToken ? TEACHER_INVITE_ACCEPT : tutorInviteToken ? TUTOR_INVITE_ACCEPT : (start ?? LANDING),
+    inviteToken ? TEACHER_INVITE_ACCEPT : tutorInviteToken ? TUTOR_INVITE_ACCEPT : start ? start : screenFromPath(),
   )
   const [busy, setBusy] = useState(false)
   const [isNew, setIsNew] = useState(false)
@@ -81,28 +129,89 @@ export default function Prototype({ start }: Props) {
   const screenFor = (acc: Account) =>
     acc.role === 'teacher' || acc.role === 'tutor' ? TEACHER_DASHBOARD : acc.role === 'school_admin' ? SCHOOL_DASHBOARD : DASHBOARD
 
+  /** A fresh sign-up/log-in/invite-accept: always jump to that account's home screen and update the URL to match. */
   const enterAccount = (acc: Account) => {
     setAccount(acc)
     if (acc.role === 'parent') setSelectedChildId(acc.children[0]?.id ?? null)
-    setScreen(screenFor(acc))
+    go(screenFor(acc))
+  }
+
+  /** A page-load session resume: keep whatever screen the URL already resolved to — don't bounce
+   * the visitor back to their home screen just because they refreshed on, say, Classes. Only
+   * redirect when the URL didn't specify anything (the bare root resolves to the landing page). */
+  const restoreAccount = async (acc: Account) => {
+    setAccount(acc)
+    if (acc.role === 'parent') {
+      const fromUrl = childIdFromUrl()
+      const valid = fromUrl && acc.children.some((c) => c.id === fromUrl)
+      setSelectedChildId(valid ? fromUrl : (acc.children[0]?.id ?? null))
+      if (screen === LANDING) setScreen(DASHBOARD)
+      return
+    }
+    if (acc.role === 'teacher' || acc.role === 'tutor') {
+      if (screen === LANDING) setScreen(TEACHER_DASHBOARD)
+      if (screen === TEACHER_MESSAGES) {
+        const childId = childIdFromUrl()
+        const found = childId ? await getRoster().then((r) => r.roster.find((c) => c.id === childId)).catch(() => undefined) : undefined
+        if (found) setMessageChild({ id: found.id, name: found.name })
+        else setScreen(TEACHER_DASHBOARD)
+      }
+      return
+    }
+    if (acc.role === 'school_admin' && screen === LANDING) setScreen(SCHOOL_DASHBOARD)
   }
 
   useEffect(() => {
     if (start || inviteToken || tutorInviteToken) return
     loadAccount()
-      .then((found) => {
-        if (found) enterAccount(found)
-      })
+      .then((found) => (found ? restoreAccount(found) : undefined))
       .catch((err) => console.error('Failed to restore session', err))
       .finally(() => setRestoring(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start])
 
-  const go = (s: string) => {
+  /** Browser back/forward: just re-resolve from the URL the browser already moved to — never push a new entry here. */
+  useEffect(() => {
+    const onPopState = () => {
+      const next = screenFromPath()
+      setScreen(next)
+      if (account?.role === 'parent') {
+        const fromUrl = childIdFromUrl()
+        if (fromUrl && account.children.some((c) => c.id === fromUrl)) setSelectedChildId(fromUrl)
+      }
+      if (next === TEACHER_MESSAGES && (account?.role === 'teacher' || account?.role === 'tutor')) {
+        const childId = childIdFromUrl()
+        if (childId && childId !== messageChild?.id) {
+          getRoster()
+            .then((r) => r.roster.find((c) => c.id === childId))
+            .then((found) => setMessageChild(found ? { id: found.id, name: found.name } : null))
+            .catch(() => setMessageChild(null))
+        }
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account, messageChild])
+
+  const go = (s: string, opts?: { child?: string | null; replace?: boolean }) => {
     setBusy(false)
     setScreen(s)
+    let path = pathFor(s)
+    if (opts?.child) path += `?child=${encodeURIComponent(opts.child)}`
+    const current = window.location.pathname + window.location.search
+    if (path === current) return
+    const state = { screen: s }
+    if (opts?.replace) window.history.replaceState(state, '', path)
+    else window.history.pushState(state, '', path)
   }
 
-  const goTab = (tab: keyof typeof TAB_SCREEN) => go(TAB_SCREEN[tab])
+  /** Same as `go`, but carries the currently-selected child along as `?child=`, so a refresh or
+   * the back button lands on the same kid's Classes/Reports/Messages/Dashboard, not just the screen. */
+  const goChild = (s: string, childId?: string | null, opts?: { replace?: boolean }) =>
+    go(s, { child: childId ?? selectedChildId, ...opts })
+
+  const goTab = (tab: keyof typeof TAB_SCREEN) => goChild(TAB_SCREEN[tab])
 
   const handleSignUp = async (values: SignUpValues) => {
     setBusy(true)
@@ -193,7 +302,7 @@ export default function Prototype({ start }: Props) {
     setAccount((acc) => (acc?.role === 'parent' ? { ...acc, children: [...acc.children, child] } : acc))
     setSelectedChildId(child.id)
     setIsNew(false)
-    go(DASHBOARD)
+    goChild(DASHBOARD, child.id)
   }
 
   if (restoring) return null
@@ -258,7 +367,7 @@ export default function Prototype({ start }: Props) {
         onLogout={handleLogout}
         onMessageChild={(id, name) => {
           setMessageChild({ id, name })
-          go(TEACHER_MESSAGES)
+          go(TEACHER_MESSAGES, { child: id })
         }}
         onTakeAttendance={() => go(TEACHER_ATTENDANCE)}
         onGrading={() => go(TEACHER_GRADING)}
@@ -302,7 +411,10 @@ export default function Prototype({ start }: Props) {
           streak={child.streak}
           kids={account.children}
           selectedChildId={child.id}
-          onSelectChild={setSelectedChildId}
+          onSelectChild={(id) => {
+            setSelectedChildId(id)
+            goChild(DASHBOARD, id, { replace: true })
+          }}
           onAddChild={() => go(ADD_CHILD)}
           onAvatarUploaded={handleAvatarUploaded}
           onLogout={handleLogout}
@@ -318,7 +430,10 @@ export default function Prototype({ start }: Props) {
           childClass={child.class}
           kids={account.children}
           onNavigate={goTab}
-          onSelectChild={setSelectedChildId}
+          onSelectChild={(id) => {
+            setSelectedChildId(id)
+            goChild(CLASSES, id, { replace: true })
+          }}
           onAddChild={() => go(ADD_CHILD)}
           onAvatarUploaded={handleAvatarUploaded}
           onLogout={handleLogout}
@@ -333,16 +448,19 @@ export default function Prototype({ start }: Props) {
           childClass={child.class}
           kids={account.children}
           onNavigate={goTab}
-          onSelectChild={setSelectedChildId}
+          onSelectChild={(id) => {
+            setSelectedChildId(id)
+            goChild(WEEKLY_REPORT, id, { replace: true })
+          }}
           onAddChild={() => go(ADD_CHILD)}
           onAvatarUploaded={handleAvatarUploaded}
           onLogout={handleLogout}
-          onViewReportCard={() => go(REPORT_CARD)}
+          onViewReportCard={() => goChild(REPORT_CARD)}
         />
       )
     }
     if (screen === REPORT_CARD) {
-      return <ReportCard childId={child.id} onBack={() => go(WEEKLY_REPORT)} />
+      return <ReportCard childId={child.id} onBack={() => goChild(WEEKLY_REPORT)} />
     }
     if (screen === MESSAGES) {
       return (
@@ -351,7 +469,10 @@ export default function Prototype({ start }: Props) {
           childName={child.name}
           kids={account.children}
           onNavigate={goTab}
-          onSelectChild={setSelectedChildId}
+          onSelectChild={(id) => {
+            setSelectedChildId(id)
+            goChild(MESSAGES, id, { replace: true })
+          }}
           onAddChild={() => go(ADD_CHILD)}
           onAvatarUploaded={handleAvatarUploaded}
           onLogout={handleLogout}
