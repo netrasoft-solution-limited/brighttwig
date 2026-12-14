@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react'
-import { Calendar, Check, Loader2, Lock, School, Sparkles } from 'lucide-react'
+import { BookOpen, Calendar, Check, Loader2, Lock, School, Sparkles } from 'lucide-react'
 
 import { Sidebar } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/components/Sidebar'
 import { CLASS_INFO } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/index'
 import LessonPlayer from '../lesson-player'
 import { joinClassroom } from '../lib/classroom'
 import { getLessons, type Lesson } from '../lib/lessons'
+import { getChildLibrary, type ChildLoan } from '../lib/library'
 import { getChildTimetable, minutesToClock, DAY_NAMES, type ChildTimetable } from '../lib/timetable'
 import { ApiError } from '../lib/api'
 import type { ChildSummary } from '../lib/auth'
@@ -43,6 +44,7 @@ export default function Classes({
   const [joinError, setJoinError] = useState<string | null>(null)
   const [joinedName, setJoinedName] = useState<string | null>(null)
   const [timetable, setTimetable] = useState<ChildTimetable | null>(null)
+  const [loans, setLoans] = useState<ChildLoan[]>([])
 
   const join = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -75,6 +77,12 @@ export default function Classes({
   }
 
   useEffect(loadTimetable, [childId])
+
+  useEffect(() => {
+    getChildLibrary(childId)
+      .then(setLoans)
+      .catch(() => undefined)
+  }, [childId])
 
   useEffect(load, [childId])
 
@@ -204,6 +212,31 @@ export default function Classes({
                     {s.subject ? ` · ${s.subject}` : ''}
                   </p>
                   {s.room && <p className="text-[12px] font-bold text-muted">{s.room}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {loans.length > 0 && (
+          <section className="mt-5 rounded-[26px] bg-white p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cream"><BookOpen className="size-5" strokeWidth={2.5} /></span>
+              <div>
+                <h2 className="font-display text-lg font-bold">Library</h2>
+                <p className="text-[13px] font-bold text-muted">Books {childName} has borrowed from class</p>
+              </div>
+            </div>
+            <ul className="mt-4 space-y-2">
+              {loans.map((l) => (
+                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream p-3.5">
+                  <p className="text-[13px] font-extrabold">
+                    {l.title}
+                    {l.author ? ` · ${l.author}` : ''}
+                  </p>
+                  <p className="text-[12px] font-bold text-muted">
+                    {l.returnedAt ? `Returned ${new Date(l.returnedAt).toLocaleDateString()}` : `Due ${new Date(l.dueAt).toLocaleDateString()}`}
+                  </p>
                 </li>
               ))}
             </ul>
