@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { BookOpen, Calendar, Camera, Check, ClipboardCheck, ClipboardList, Copy, Flame, LogOut, MessageCircle, TriangleAlert, UserRound } from 'lucide-react'
+import { BookOpen, Calendar, Camera, Check, ClipboardCheck, ClipboardList, Copy, Flame, Loader2, LogOut, MessageCircle, TriangleAlert, UserRound, Video, X } from 'lucide-react'
 
 import { Logo } from '../shared/brighttwig/ui'
 import { getRoster, type Roster } from '../lib/classroom'
+import { cancelLiveSession, getTeacherLiveSessions, scheduleLiveSession, type TeacherLiveSession } from '../lib/live-sessions'
 import { uploadClassroomCover } from '../lib/upload'
 import { ApiError } from '../lib/api'
 
@@ -195,9 +196,120 @@ export default function TeacherDashboard({ teacherName, onLogout, onMessageChild
                 </ul>
               )}
             </section>
+
+            <LiveClassesSection />
           </>
         )}
       </main>
     </div>
+  )
+}
+
+function LiveClassesSection() {
+  const [sessions, setSessions] = useState<TeacherLiveSession[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [cancelingId, setCancelingId] = useState<string | null>(null)
+
+  const load = () => {
+    getTeacherLiveSessions()
+      .then(setSessions)
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'Couldn’t load live classes.'))
+  }
+
+  useEffect(load, [])
+
+  const schedule = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    const date = String(form.get('date') ?? '')
+    const time = String(form.get('time') ?? '')
+    const durationMinutes = Number(form.get('duration') ?? 30)
+    if (!date || !time) return
+
+    setBusy(true)
+    setError(null)
+    try {
+      await scheduleLiveSession({ scheduledAt: new Date(`${date}T${time}`).toISOString(), durationMinutes })
+      e.currentTarget.reset()
+      load()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t schedule that live class.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const cancel = async (id: string) => {
+    setCancelingId(id)
+    try {
+      await cancelLiveSession(id)
+      load()
+    } catch {
+      // Leave the list as-is; the teacher can just try again.
+    } finally {
+      setCancelingId(null)
+    }
+  }
+
+  const upcoming = sessions?.filter((s) => s.status === 'SCHEDULED') ?? []
+
+  return (
+    <section className="mt-5 rounded-[26px] bg-white p-6">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cream"><Video className="size-5" strokeWidth={2.5} /></span>
+        <div>
+          <h2 className="font-display text-xl font-bold">Live classes</h2>
+          <p className="text-[13px] font-bold text-muted">Schedule a video session — students can join from a few minutes before it starts.</p>
+        </div>
+      </div>
+
+      <form onSubmit={schedule} className="mt-5 flex flex-wrap items-end gap-3">
+        <label className="text-[12px] font-extrabold text-muted">
+          Date
+          <input type="date" name="date" required className="mt-1 block rounded-xl border-2 border-cream bg-cream px-3 py-2 text-[14px] font-bold text-navy outline-none focus:border-navy" />
+        </label>
+        <label className="text-[12px] font-extrabold text-muted">
+          Time
+          <input type="time" name="time" required className="mt-1 block rounded-xl border-2 border-cream bg-cream px-3 py-2 text-[14px] font-bold text-navy outline-none focus:border-navy" />
+        </label>
+        <label className="text-[12px] font-extrabold text-muted">
+          Duration (min)
+          <input type="number" name="duration" defaultValue={30} min={10} max={120} required className="mt-1 block w-24 rounded-xl border-2 border-cream bg-cream px-3 py-2 text-[14px] font-bold text-navy outline-none focus:border-navy" />
+        </label>
+        <button
+          type="submit"
+          disabled={busy}
+          className="flex items-center gap-2 whitespace-nowrap rounded-full bg-navy px-4 py-2.5 text-[13px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+        >
+          {busy && <Loader2 className="size-3.5 animate-spin" />} Schedule
+        </button>
+      </form>
+
+      {error && (
+        <div role="alert" className="mt-3 rounded-2xl bg-tomato/10 px-4 py-3 text-[13px] font-bold text-tomato">
+          {error}
+        </div>
+      )}
+
+      {upcoming.length > 0 && (
+        <ul className="mt-5 space-y-2">
+          {upcoming.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream p-3.5">
+              <p className="text-[13px] font-extrabold">
+                {new Date(s.scheduledAt).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · {s.durationMinutes} min
+              </p>
+              <button
+                onClick={() => cancel(s.id)}
+                disabled={cancelingId === s.id}
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-[12px] font-extrabold text-tomato transition-colors duration-150 hover:bg-tomato/10 disabled:opacity-60"
+              >
+                {cancelingId === s.id ? <Loader2 className="size-3.5 animate-spin" /> : <X className="size-3.5" />} Cancel
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }

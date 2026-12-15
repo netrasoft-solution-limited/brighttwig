@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react'
-import { BookOpen, Calendar, Check, Loader2, Lock, School, Sparkles, Users } from 'lucide-react'
+import { BookOpen, Calendar, Check, Loader2, Lock, School, Sparkles, Users, Video } from 'lucide-react'
 
 import { Sidebar } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/components/Sidebar'
 import { CLASS_INFO } from '../gbvo3Zdnjw8ooqcraDBbhb.screen/index'
 import LessonPlayer from '../lesson-player'
+import LiveClassRoom from '../shared/brighttwig/LiveClassRoom'
 import { getAvailableTutors, joinClassroom, joinTutorClassroom, type AvailableTutor } from '../lib/classroom'
 import { getLessons, type Lesson } from '../lib/lessons'
 import { getChildLibrary, type ChildLoan } from '../lib/library'
+import { getLiveSessionsForChild, joinLiveSession, type ChildLiveSession } from '../lib/live-sessions'
 import { getChildTimetable, minutesToClock, DAY_NAMES, type ChildTimetable } from '../lib/timetable'
 import { ApiError } from '../lib/api'
 import type { ChildSummary } from '../lib/auth'
@@ -47,6 +49,33 @@ export default function Classes({
   const hasClassroom = kids.find((k) => k.id === childId)?.hasClassroom ?? false
   const [timetable, setTimetable] = useState<ChildTimetable | null>(null)
   const [loans, setLoans] = useState<ChildLoan[]>([])
+  const [liveSessions, setLiveSessions] = useState<ChildLiveSession[]>([])
+  const [activeRoom, setActiveRoom] = useState<string | null>(null)
+  const [joiningSessionId, setJoiningSessionId] = useState<string | null>(null)
+
+  const loadLiveSessions = () => {
+    getLiveSessionsForChild(childId)
+      .then(setLiveSessions)
+      .catch(() => undefined)
+  }
+
+  useEffect(() => {
+    loadLiveSessions()
+    const interval = setInterval(loadLiveSessions, 60_000)
+    return () => clearInterval(interval)
+  }, [childId])
+
+  const enterLiveClass = async (sessionId: string) => {
+    setJoiningSessionId(sessionId)
+    try {
+      const { roomName } = await joinLiveSession(childId, sessionId)
+      setActiveRoom(roomName)
+    } catch {
+      loadLiveSessions()
+    } finally {
+      setJoiningSessionId(null)
+    }
+  }
 
   const join = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -57,6 +86,7 @@ export default function Classes({
       const { classroomName } = await joinClassroom(childId, code)
       setJoinedName(classroomName)
       loadTimetable()
+      loadLiveSessions()
     } catch (err) {
       setJoinError(err instanceof ApiError ? err.message : 'Couldn’t join that classroom. Try again.')
     } finally {
@@ -87,6 +117,19 @@ export default function Classes({
   }, [childId])
 
   useEffect(load, [childId])
+
+  if (activeRoom) {
+    return (
+      <LiveClassRoom
+        roomName={activeRoom}
+        displayName={childName}
+        onLeave={() => {
+          setActiveRoom(null)
+          loadLiveSessions()
+        }}
+      />
+    )
+  }
 
   if (openLesson) {
     return (
@@ -161,6 +204,38 @@ export default function Classes({
           )}
         </section>
 
+        {liveSessions.length > 0 && (
+          <section className="mt-5 rounded-[26px] bg-white p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cream"><Video className="size-5" strokeWidth={2.5} /></span>
+              <div>
+                <h2 className="font-display text-lg font-bold">Live classes</h2>
+                <p className="text-[13px] font-bold text-muted">Video sessions taught by {childName}'s tutor</p>
+              </div>
+            </div>
+            <ul className="mt-4 space-y-2">
+              {liveSessions.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream p-3.5">
+                  <p className="text-[13px] font-extrabold">
+                    {new Date(s.scheduledAt).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · {s.durationMinutes} min
+                  </p>
+                  {s.joinableNow ? (
+                    <button
+                      onClick={() => enterLiveClass(s.id)}
+                      disabled={joiningSessionId === s.id}
+                      className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-leaf px-3.5 py-2 text-[12px] font-extrabold text-white transition-colors duration-150 hover:opacity-90 disabled:opacity-60"
+                    >
+                      {joiningSessionId === s.id && <Loader2 className="size-3.5 animate-spin" />} Join now
+                    </button>
+                  ) : (
+                    <span className="whitespace-nowrap text-[12px] font-bold text-muted">Not open yet</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="mt-5 rounded-[26px] bg-white p-6">
           <div className="flex items-center gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cream"><School className="size-5" strokeWidth={2.5} /></span>
@@ -185,6 +260,7 @@ export default function Classes({
                 onJoined={(name) => {
                   setJoinedName(name)
                   loadTimetable()
+                  loadLiveSessions()
                 }}
               />
 

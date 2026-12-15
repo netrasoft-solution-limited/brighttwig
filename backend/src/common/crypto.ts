@@ -24,6 +24,10 @@ export const classroomCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET
 /** e.g. "K7Q2P9WX": a per-child code a school hands to a parent, so they can claim that child from home. */
 export const familyCode = () => Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
 
+/** e.g. "bt-k7q2p9wx3n": an unguessable public Jitsi room name (meet.jit.si/<name>) for one scheduled live class. */
+export const liveSessionRoomName = () =>
+  `bt-${Array.from({ length: 12 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('').toLowerCase()}`
+
 export const hmacSha512Hex = (secret: string, payload: string) => createHmac('sha512', secret).update(payload).digest('hex')
 
 export function safeEqual(a: string, b: string): boolean {

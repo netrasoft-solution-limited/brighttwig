@@ -5,6 +5,7 @@ import SignUp, { type SignUpValues } from '../iLk8TBiCCthbFoRepvejnN.screen'
 import LogIn, { type LogInValues } from '../txTgE53PNAheqhCLAGJJ5f.screen'
 import Dashboard from '../gbvo3Zdnjw8ooqcraDBbhb.screen'
 import Classes from '../classes'
+import KidMode from '../kid-mode'
 import ParentSettings from '../parent-settings'
 import WeeklyReport from '../weekly-report'
 import AddChild from '../add-child'
@@ -44,6 +45,7 @@ const ADD_CHILD = 'add-child'
 const TEACHER_DASHBOARD = 'teacher-dashboard'
 const MESSAGES = 'messages'
 const PARENT_SETTINGS = 'parent-settings'
+const KID_MODE = 'kid-mode'
 const TEACHER_MESSAGES = 'teacher-messages'
 const SCHOOL_SIGN_UP = 'school-signup'
 const SCHOOL_DASHBOARD = 'school-dashboard'
@@ -77,6 +79,7 @@ const SCREEN_PATH: Record<string, string> = {
   [REPORT_CARD]: '/report-card',
   [MESSAGES]: '/messages',
   [PARENT_SETTINGS]: '/settings',
+  [KID_MODE]: '/kid-mode',
   [TEACHER_DASHBOARD]: '/teacher',
   [TEACHER_MESSAGES]: '/teacher/messages',
   [TEACHER_ATTENDANCE]: '/teacher/attendance',
@@ -308,6 +311,15 @@ export default function Prototype({ start }: Props) {
     )
   }
 
+  /** Marks a child as having a PIN set, so the kid-mode picker reflects it without a refetch. */
+  const handlePinSet = (childId: string) => {
+    setAccount((acc) =>
+      acc?.role === 'parent'
+        ? { ...acc, children: acc.children.map((c) => (c.id === childId ? { ...c, hasPin: true } : c)) }
+        : acc,
+    )
+  }
+
   const handleAddChild = (child: ChildSummary) => {
     setAccount((acc) => (acc?.role === 'parent' ? { ...acc, children: [...acc.children, child] } : acc))
     setSelectedChildId(child.id)
@@ -433,8 +445,12 @@ export default function Prototype({ start }: Props) {
           onAvatarUploaded={handleAvatarUploaded}
           onLogout={handleLogout}
           onNavigate={goTab}
+          onKidMode={() => go(KID_MODE)}
         />
       )
+    }
+    if (screen === KID_MODE) {
+      return <KidMode kids={account.children} onExit={() => go(DASHBOARD)} />
     }
     if (screen === CLASSES) {
       return (
@@ -505,6 +521,7 @@ export default function Prototype({ start }: Props) {
           }}
           onAddChild={() => go(ADD_CHILD)}
           onAvatarUploaded={handleAvatarUploaded}
+          onPinSet={handlePinSet}
           onLogout={handleLogout}
         />
       )

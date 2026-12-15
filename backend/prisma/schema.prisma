@@ -9,6 +9,13 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum LiveSessionStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+  CANCELED
+}
+
 enum AttendanceStatus {
   PRESENT
   ABSENT
@@ -163,6 +170,11 @@ model Child {
   familyCode String?   @unique
   claimedAt  DateTime?
 
+  /// Hashed PIN (scrypt, same as User.passwordHash) a child enters themselves to open "kid mode" —
+  /// not a security boundary against the parent, just lets the child reach their own classes directly.
+  pinHash String?
+  pinSetAt DateTime?
+
   parent      User?              @relation(fields: [parentId], references: [id], onDelete: SetNull)
   classroom   Classroom?         @relation(fields: [classroomId], references: [id], onDelete: SetNull)
   school      School?            @relation(fields: [schoolId], references: [id], onDelete: SetNull)
@@ -202,8 +214,24 @@ model Classroom {
   assessments Assessment[]
   timetable   TimetableSlot[]
   books       Book[]
+  liveSessions LiveSession[]
 
   @@index([schoolId])
+}
+
+model LiveSession {
+  id              String            @id @default(uuid()) @db.Uuid
+  classroomId     String            @db.Uuid
+  scheduledAt     DateTime
+  durationMinutes Int               @default(30)
+  /// Random Jitsi room name (meet.jit.si/<roomName>) — unguessable, so the public room stays private in practice.
+  roomName        String            @unique
+  status          LiveSessionStatus @default(SCHEDULED)
+  createdAt       DateTime          @default(now())
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+
+  @@index([classroomId, scheduledAt])
 }
 
 model AttendanceRecord {

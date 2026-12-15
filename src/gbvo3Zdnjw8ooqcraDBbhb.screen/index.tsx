@@ -1,5 +1,5 @@
 import React from 'react'
-import { Bell, Flame, Play, Rocket, Sparkles } from 'lucide-react'
+import { Bell, Flame, Play, Rocket, Smile, Sparkles } from 'lucide-react'
 
 import { Sidebar } from './components/Sidebar'
 import { WeekPanel } from './components/WeekPanel'
@@ -18,6 +18,7 @@ type Props = Partial<typeof args> & {
   onSelectChild?: (id: string) => void
   onAddChild?: () => void
   onAvatarUploaded?: (childId: string, url: string) => void
+  onKidMode?: () => void
 }
 
 export default function Dashboard(props: Props) {
@@ -35,6 +36,7 @@ export default function Dashboard(props: Props) {
     onSelectChild,
     onAddChild,
     onAvatarUploaded,
+    onKidMode,
   } = { ...args, ...props }
   const cls = CLASS_INFO[(childClass as number) - 1] ?? CLASS_INFO[2]
   const fresh = state === 'new account'
@@ -64,6 +66,12 @@ export default function Dashboard(props: Props) {
             </h1>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={onKidMode}
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-[13px] font-extrabold transition-colors duration-150 hover:bg-sun-soft"
+            >
+              <Smile className="size-4" /> Kid mode
+            </button>
             {!fresh && (
               <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-tomato px-3.5 py-2 text-[13px] font-extrabold text-white">
                 <Flame className="size-4 fill-current" /> {streak}-day streak

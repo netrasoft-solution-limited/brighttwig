@@ -12,6 +12,7 @@ import { HealthController } from './health/health.controller'
 import { InsightsModule } from './insights/insights.controller'
 import { LessonsModule } from './lessons/lessons.controller'
 import { LibraryModule } from './library/library.controller'
+import { LiveSessionsModule } from './live-sessions/live-sessions.controller'
 import { MessagesModule } from './messages/messages.controller'
 import { OpsModule } from './ops/ops.controller'
 import { PaymentsModule } from './payments/payments.controller'
@@ -46,6 +47,7 @@ import { TutorsModule } from './tutors/tutors.controller'
     PayrollModule,
     ComplianceModule,
     InsightsModule,
+    LiveSessionsModule,
   ],
   controllers: [HealthController],
 })

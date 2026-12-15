@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import { hashPassword, verifyPassword } from '../common/crypto'
 import { PrismaService } from '../prisma/prisma.service'
 
 /** Matches the sign-up screen's "you can add up to 3 children later". */
@@ -39,5 +40,17 @@ export class ChildrenService {
     const child = await this.prisma.child.findUnique({ where: { id: childId } })
     if (!child || child.parentId !== parentId) throw new NotFoundException('Child not found.')
     return child
+  }
+
+  async setPin(parentId: string, childId: string, pin: string) {
+    const child = await this.assertOwned(parentId, childId)
+    const pinHash = await hashPassword(pin)
+    await this.prisma.child.update({ where: { id: child.id }, data: { pinHash, pinSetAt: new Date() } })
+  }
+
+  async verifyPin(parentId: string, childId: string, pin: string): Promise<boolean> {
+    const child = await this.assertOwned(parentId, childId)
+    if (!child.pinHash) return false
+    return verifyPassword(pin, child.pinHash)
   }
 }
