@@ -20,6 +20,9 @@ export class SchoolsService {
 
   /** Creates a new, PENDING school plus its first admin account. */
   async signUp(schoolName: string, adminName: string, email: string, password: string) {
+    const existing = await this.prisma.user.findUnique({ where: { email } })
+    if (existing) throw new ConflictException('That email already has a BrightTwig account. Log in instead?')
+
     const passwordHash = await hashPassword(password)
     return this.prisma.$transaction(async (tx) => {
       const school = await tx.school.create({ data: { name: schoolName, contactEmail: email } })
